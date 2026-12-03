@@ -84,7 +84,7 @@ new #[Layout('layouts::site')] #[Title('Membership')] class extends Component {
             </div>
 
             <p class="mx-auto mt-10 max-w-2xl text-center text-sm text-zinc-400">
-                Paid securely with PayPal. Memberships are separate from Registered Founder memberships and don't include a slot on the Founders Plaque.
+                Paid securely by card through Stripe. Memberships are separate from Registered Founder memberships and don't include a slot on the Founders Plaque.
                 The Lunar Society Network is a for-profit organization, so contributions are not tax-deductible.
                 <a href="{{ route('supporters') }}" class="text-gold underline underline-offset-2">See the lists</a>.
             </p>

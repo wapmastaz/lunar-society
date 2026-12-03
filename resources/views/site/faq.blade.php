@@ -19,7 +19,7 @@
         ['Is this affiliated with President Trump or NASA?', 'No. '.config('lunar.disclaimer')],
         ['What if timelines change?', "Space projects depend on things outside our control, so dates may shift. We'll share every update on the podcast and by email."],
         ['Are there any extra fees?', 'Founder memberships and items that ship include a flat '.\App\Services\Registry::feeExplained().', shown before you pay. Founding Donor, Supporter and New Member memberships have no fee. There are no other charges.'],
-        ['How do I pay?', 'All payments are processed securely by PayPal. You can pay with a PayPal account or a card through PayPal.'],
+        ['How do I pay?', 'All payments are processed securely by Stripe. You can pay with a credit or debit card, Apple Pay or Google Pay.'],
     ];
 
 

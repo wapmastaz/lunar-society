@@ -4,70 +4,94 @@ namespace App\Http\Controllers;
 
 use App\Actions\CompleteOrder;
 use App\Models\Order;
-use App\Services\PayPal;
 use App\Services\Registry;
+use App\Services\Stripe;
 use Illuminate\Http\Client\RequestException;
-use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Log;
 
 /**
- * JSON endpoints called by the PayPal JS buttons on the claim page.
+ * Sends the buyer to Stripe's hosted Checkout page and back.
  */
 class CheckoutController extends Controller
 {
-    public function __construct(protected PayPal $paypal, protected Registry $registry) {}
+    public function __construct(protected Stripe $stripe, protected Registry $registry) {}
 
-    public function create(Order $order): JsonResponse
+    /**
+     * POST from the payment step: open (or reopen) the order's Stripe Checkout page.
+     */
+    public function start(Order $order, CompleteOrder $complete): RedirectResponse
     {
         if ($order->isPaid()) {
-            return response()->json(['error' => 'This order is already paid.'], 409);
+            return redirect()->route('orders.show', $order);
         }
 
-        if (! $this->registry->confirmHold($order)) {
-            return response()->json(['error' => 'Sorry, your reserved slot was released and this tier is now full.'], 409);
-        }
-
-        if ($order->paypal_order_id) {
-            return response()->json(['id' => $order->paypal_order_id]);
-        }
-
-        $order->update(['paypal_order_id' => $this->paypal->createOrder($order->loadMissing('tier', 'product'))]);
-
-        return response()->json(['id' => $order->paypal_order_id]);
-    }
-
-    public function capture(Order $order, CompleteOrder $complete): JsonResponse
-    {
-        if ($order->isPaid()) {
-            return response()->json(['redirect' => route('orders.show', $order)]);
-        }
-
-        if (! $order->paypal_order_id) {
-            return response()->json(['error' => 'Payment was not started.'], 422);
-        }
-
-        if (! $this->registry->confirmHold($order)) {
-            return response()->json(['error' => 'Sorry, your reserved slot was released and this tier is now full. You have not been charged.'], 409);
+        if (! Stripe::configured()) {
+            return $this->backWithError($order, 'Card payments open soon. Please check back shortly.');
         }
 
         try {
-            $result = $this->paypal->captureOrder($order->paypal_order_id);
-        } catch (RequestException $e) {
-            $issue = $e->response->json('details.0.issue');
+            // An earlier session for this order: finish it if it was paid, reuse it if still open.
+            if ($order->stripe_session_id) {
+                $session = $this->stripe->retrieveSession($order->stripe_session_id);
 
-            if ($issue === 'INSTRUMENT_DECLINED') {
-                return response()->json(['restart' => true]);
+                if (($session['payment_status'] ?? null) === 'paid') {
+                    $complete->handle($order, $session);
+
+                    return redirect()->route('orders.show', $order);
+                }
+
+                if (($session['status'] ?? null) === 'open' && $order->holdIsActive()) {
+                    return redirect()->away($session['url']);
+                }
             }
 
-            Log::error('PayPal capture failed', ['order' => $order->uuid, 'body' => $e->response->json()]);
+            if (! $this->registry->confirmHold($order)) {
+                return $this->backWithError($order, 'Sorry, your reserved slot was released and this tier is now full. You have not been charged.');
+            }
 
-            return response()->json(['error' => 'PayPal could not complete the payment. You have not been charged.'], 502);
+            $session = $this->stripe->createCheckoutSession(
+                $order,
+                route('checkout.return', $order).'?session_id={CHECKOUT_SESSION_ID}',
+                $this->cancelUrl($order),
+            );
+        } catch (RequestException $e) {
+            Log::error('Stripe checkout failed', ['order' => $order->uuid, 'body' => $e->response->json()]);
+
+            return $this->backWithError($order, 'We could not open the secure payment page. You have not been charged. Please try again.');
         }
 
-        if (! $complete->handle($order, $result)) {
-            return response()->json(['error' => 'Your payment is being reviewed by PayPal. We will email you once it clears.'], 202);
+        $order->update(['stripe_session_id' => $session['id']]);
+
+        return redirect()->away($session['url']);
+    }
+
+    /**
+     * Stripe sends the buyer here after paying. The webhook is the backup if they never arrive.
+     */
+    public function return(Order $order, CompleteOrder $complete): RedirectResponse
+    {
+        if (! $order->isPaid() && $order->stripe_session_id && Stripe::configured()) {
+            try {
+                $complete->handle($order, $this->stripe->retrieveSession($order->stripe_session_id));
+            } catch (RequestException $e) {
+                // The order page polls; the webhook will finish the order.
+                Log::warning('Stripe session lookup failed on return', ['order' => $order->uuid, 'body' => $e->response->json()]);
+            }
         }
 
-        return response()->json(['redirect' => route('orders.show', $order)]);
+        return redirect()->route('orders.show', $order);
+    }
+
+    protected function cancelUrl(Order $order): string
+    {
+        return $order->isFounder()
+            ? route('claim', $order->tier->code)
+            : route('souvenirs.show', $order->product);
+    }
+
+    protected function backWithError(Order $order, string $message): RedirectResponse
+    {
+        return redirect()->to($this->cancelUrl($order))->with('payment_error', $message);
     }
 }

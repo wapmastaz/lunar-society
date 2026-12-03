@@ -16,7 +16,7 @@ new #[Layout('layouts::site')] #[Title('Souvenir checkout')] class extends Compo
     #[Locked]
     public Product $product;
 
-    // Kept in the session so a page reload doesn't wipe the form or the PayPal step.
+    // Kept in the session so a page reload doesn't wipe the form or the payment step.
     #[Session(key: 'souvenir.email')]
     public string $email = '';
     #[Session(key: 'souvenir.list_name')]
@@ -124,7 +124,7 @@ new #[Layout('layouts::site')] #[Title('Souvenir checkout')] class extends Compo
             @if ($product->barter)
                 <p class="mt-3 rounded-lg border border-gold/30 bg-gold/5 p-3 text-sm text-zinc-200">
                     <span class="font-semibold text-gold">Two-step payment — total {{ '$'.number_format(($product->price_cents + \App\Services\Registry::processingFeeCents()) / 100) }}:</span>
-                    the {{ $product->priceLabel() }} is paid through Barter Sales (outside PayPal), then the {{ \App\Services\Registry::processingFeeLabel() }} ({{ config('lunar.fee_note') }}) is collected separately here by PayPal.
+                    the {{ $product->priceLabel() }} is paid through Barter Sales (outside this site), then the {{ \App\Services\Registry::processingFeeLabel() }} ({{ config('lunar.fee_note') }}) is collected separately here by card.
                 </p>
             @endif
 
@@ -151,7 +151,7 @@ new #[Layout('layouts::site')] #[Title('Souvenir checkout')] class extends Compo
             @if ($product->ships)
                 <p class="mt-3 rounded-lg border border-gold/30 bg-gold/5 p-3 text-sm text-zinc-200">
                     <span class="font-semibold text-gold">Holiday Gift Delivery Notice:</span> {{ config('lunar.delivery_notice') }}
-                    It ships to the address you give PayPal.
+                    It ships to the address you give at checkout.
                 </p>
             @else
                 <p class="mt-2 text-sm text-zinc-400">Nothing is shipped. The Lunar Society Network is a for-profit organization, so contributions are not tax-deductible.</p>
@@ -186,21 +186,13 @@ new #[Layout('layouts::site')] #[Title('Souvenir checkout')] class extends Compo
                             <flux:label class="!leading-snug"><span class="block">{{ config('lunar.marketing_consent') }} <span class="text-zinc-400">(Optional)</span></span></flux:label>
                         </flux:field>
 
-                        <flux:button type="submit" variant="primary" icon:trailing="arrow-right" class="h-12 w-full text-base">Continue to PayPal</flux:button>
+                        <flux:button type="submit" variant="primary" icon:trailing="arrow-right" class="h-12 w-full text-base">Continue to payment</flux:button>
                         <p class="flex items-center justify-center gap-2 text-xs text-zinc-400">
-                            <flux:icon.lock-closed variant="micro" class="size-4" /> Secure checkout with PayPal. You'll enter the shipping address there.
+                            <flux:icon.lock-closed variant="micro" class="size-4" /> Secure checkout with Stripe{{ $product->ships ? ". You'll enter the shipping address there" : '' }}.
                         </p>
                     </form>
                 @else
-                    <div
-                        wire:ignore
-                        x-data="paypalButtons(@js(route('checkout.create', $this->order)), @js(route('checkout.capture', $this->order)))"
-                        class="animate-rise"
-                    >
-                        <div x-ref="buttons" x-show="!processing" class="min-h-24"></div>
-                        <p x-show="processing" class="py-6 text-center text-zinc-200">Confirming your payment…</p>
-                        <p x-show="error" x-text="error" role="alert" class="mt-3 rounded-lg bg-red-500/15 p-3 text-sm text-red-200"></p>
-                    </div>
+                    <x-stripe-pay-button :order="$this->order" class="animate-rise" />
                 @endif
             </div>
         </div>

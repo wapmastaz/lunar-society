@@ -24,9 +24,6 @@
             document.documentElement.classList.add('reveal-ready');
             setTimeout(() => { if (!window.__revealInit) document.documentElement.classList.remove('reveal-ready') }, 2500);
         </script>
-        @if (config('services.paypal.client_id'))
-            <meta name="paypal-client-id" content="{{ config('services.paypal.client_id') }}">
-        @endif
     </head>
     <body class="site starfield min-h-screen bg-ink text-zinc-100 antialiased">
         <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-black">Skip to content</a>

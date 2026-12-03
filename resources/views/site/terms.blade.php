@@ -34,7 +34,7 @@
     <p>{{ config('lunar.disclaimer') }}</p>
 
     <h2>9. Payments</h2>
-    <p>Payments are processed by PayPal. We never see or store your card details.</p>
+    <p>Payments are processed by Stripe. We never see or store your card details.</p>
 
     <h2>10. Governing law</h2>
     <p>These terms are governed by the laws of the State of Florida.</p>

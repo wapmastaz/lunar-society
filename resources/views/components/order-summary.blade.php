@@ -37,7 +37,7 @@
 
 <p class="mt-5 flex gap-3 text-xs leading-relaxed text-zinc-400">
     <flux:icon.lock-closed variant="micro" class="mt-0.5 size-4 shrink-0 text-zinc-300" />
-    <span>Secure checkout with PayPal. We never see or store your card details.</span>
+    <span>Secure checkout with Stripe. We never see or store your card details.</span>
 </p>
 
 {{-- Short disclaimer kept beside checkout; the full text is in the footer. --}}

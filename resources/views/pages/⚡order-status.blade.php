@@ -51,7 +51,7 @@ new #[Layout('layouts::site')] #[Title('Your order')] class extends Component {
                 <div class="py-10 text-center">
                     <flux:icon.loading class="mx-auto size-8 text-gold" />
                     <h2 class="mt-5 text-2xl font-semibold text-white">Waiting for payment confirmation…</h2>
-                    <p class="mt-3 text-zinc-300">This page updates automatically. If you closed PayPal before paying, you can <a href="{{ route('claim') }}" class="text-gold underline">start again</a>.</p>
+                    <p class="mt-3 text-zinc-300">This page updates automatically. If you closed the payment page before paying, you can <a href="{{ route('claim') }}" class="text-gold underline">start again</a>.</p>
                 </div>
             @endif
 

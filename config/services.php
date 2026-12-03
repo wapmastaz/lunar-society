@@ -28,6 +28,15 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'stripe' => [
+        'secret' => env('STRIPE_SECRET'),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+        'currency' => 'USD',
+        // Countries Stripe accepts a shipping address from, for items that ship.
+        'ship_countries' => array_values(array_filter(array_map('trim', explode(',', (string) env('STRIPE_SHIP_COUNTRIES', 'US'))))),
+    ],
+
+    // Retired 2026-12: PayPal checkout stopped working; past orders keep their PayPal ids.
     'paypal' => [
         'mode' => env('PAYPAL_MODE', 'sandbox'),
         'client_id' => env('PAYPAL_CLIENT_ID'),

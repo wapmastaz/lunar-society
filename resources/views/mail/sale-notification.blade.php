@@ -4,7 +4,7 @@
 A payment just came in and has been sorted into its class automatically. The buyer has been sent their confirmation email.
 
 - **Class:** {{ $order->classLabel() }}@if ($order->slotLabel()) (Founder {{ $order->slotLabel() }})@endif
-- **Paid by PayPal:** {{ $order->amountLabel() }}@if ($order->processing_fee_cents > 0) (includes the ${{ number_format($order->processing_fee_cents / 100) }} fee: {{ config('lunar.fee_note') }})@endif
+- **Paid:** {{ $order->amountLabel() }}@if ($order->processing_fee_cents > 0) (includes the ${{ number_format($order->processing_fee_cents / 100) }} fee: {{ config('lunar.fee_note') }})@endif
 @if ($order->product?->barter)
 - **Barter Sales:** {{ $order->product->priceLabel() }} still to be collected through Barter Sales
 @endif
@@ -19,7 +19,7 @@ A payment just came in and has been sorted into its class automatically. The buy
 @if ($order->phone)
 - **Phone:** {{ $order->phone }}
 @endif
-- **PayPal capture:** {{ $order->paypal_capture_id ?? '·' }}
+- **Payment id:** {{ $order->stripe_payment_intent_id ?? $order->paypal_capture_id ?? '·' }}
 
 <x-mail::button :url="route('admin.orders')">
 Open the orders

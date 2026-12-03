@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ExportController;
-use App\Http\Controllers\PayPalWebhookController;
+use App\Http\Controllers\StripeWebhookController;
 use Illuminate\Support\Facades\Route;
 
 // Public site
@@ -24,13 +24,10 @@ Route::view('terms', 'site.terms')->name('terms');
 Route::view('privacy', 'site.privacy')->name('privacy');
 Route::view('disclaimer', 'site.disclaimer')->name('disclaimer');
 
-// PayPal
-Route::middleware('throttle:30,1')->controller(CheckoutController::class)->group(function () {
-    Route::post('checkout/{order}/paypal', 'create')->name('checkout.create');
-    Route::post('checkout/{order}/capture', 'capture')->name('checkout.capture');
-});
-
-Route::post('paypal/webhook', PayPalWebhookController::class)->name('paypal.webhook');
+// Stripe Checkout
+Route::post('checkout/{order}', [CheckoutController::class, 'start'])->middleware('throttle:30,1')->name('checkout.start');
+Route::get('checkout/{order}/return', [CheckoutController::class, 'return'])->name('checkout.return');
+Route::post('stripe/webhook', StripeWebhookController::class)->name('stripe.webhook');
 
 // Admin
 Route::middleware(['auth', 'verified'])->group(function () {

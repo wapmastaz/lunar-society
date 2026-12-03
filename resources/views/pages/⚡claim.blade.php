@@ -15,7 +15,7 @@ use Livewire\Component;
 
 /**
  * Registration and enrollment, on one page in the order of the client's form,
- * then PayPal (step 2).
+ * then Stripe Checkout (step 2).
  */
 new #[Layout('layouts::site')] #[Title('Registration and Enrollment')] class extends Component {
     public const STATES = [
@@ -70,7 +70,7 @@ new #[Layout('layouts::site')] #[Title('Registration and Enrollment')] class ext
     #[Session(key: 'claim.signature')]
     public string $signature = '';
 
-    // The held order, so a reload during payment goes straight back to PayPal.
+    // The held order, so a reload or a cancelled Stripe page goes straight back to payment.
     #[Locked]
     #[Session(key: 'claim.order')]
     public ?string $orderUuid = null;
@@ -522,7 +522,7 @@ new #[Layout('layouts::site')] #[Title('Registration and Enrollment')] class ext
         @endif
     @elseif ($step === 2 && $this->order)
         <h2 class="text-2xl font-semibold text-white">Secure payment</h2>
-        <p class="mt-1 text-zinc-400">Your slot is held for {{ config('lunar.hold_minutes') }} minutes while you pay with PayPal.</p>
+        <p class="mt-1 text-zinc-400">Your slot is held for {{ config('lunar.hold_minutes') }} minutes while you pay.</p>
 
         <div
             class="mt-7 flex items-center gap-3 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-3"
@@ -533,17 +533,9 @@ new #[Layout('layouts::site')] #[Title('Registration and Enrollment')] class ext
             <span class="text-sm text-zinc-200">remaining on your hold</span>
         </div>
 
-        <div
-            wire:ignore
-            x-data="paypalButtons(@js(route('checkout.create', $this->order)), @js(route('checkout.capture', $this->order)))"
-            class="mt-6"
-        >
-            <div x-ref="buttons" x-show="!processing" class="min-h-24"></div>
-            <p x-show="processing" class="py-8 text-center text-zinc-200">Confirming your payment…</p>
-            <p x-show="error" x-text="error" role="alert" class="mt-3 rounded-lg bg-red-500/15 p-3 text-sm text-red-200"></p>
-        </div>
+        <x-stripe-pay-button :order="$this->order" class="mt-6" />
 
-        <p class="mt-5 text-xs text-zinc-400">Your Founder number is assigned only after our server confirms the PayPal payment.</p>
+        <p class="mt-5 text-xs text-zinc-400">Your Founder number is assigned only after Stripe confirms the payment.</p>
 
         <div class="mt-8 flex items-center border-t border-white/10 pt-6">
             <flux:button wire:click="back" variant="ghost" icon="arrow-left">Back to the form</flux:button>

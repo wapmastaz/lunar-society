@@ -3,6 +3,7 @@
 namespace Tests\Feature\Lunar;
 
 use App\Enums\OrderStatus;
+use App\Http\Controllers\CheckoutController;
 use App\Mail\OrderConfirmation;
 use App\Mail\SaleNotification;
 use App\Models\Order;
@@ -144,25 +145,32 @@ class PebbleTest extends TestCase
         $this->travelTo('2027-01-01 12:00', fn () => $this->get('/supporters')->assertSee('Bob D.'));
     }
 
-    public function test_specimen_is_paid_in_full_by_paypal_and_ships(): void
+    public function test_specimen_is_paid_by_card_and_ships(): void
     {
         Mail::fake();
         Queue::fake();
         config(['lunar.offerings.moon-dust-sample' => 99]);
         $this->seed(ProductSeeder::class);
-        $this->fakePayPal('114.00');
+        $this->fakeStripe(extra: ['shipping_details' => [
+            'name' => 'Dusty Rhodes',
+            'address' => ['line1' => '1 Main St', 'line2' => null, 'city' => 'Boca Raton', 'state' => 'FL', 'postal_code' => '33445', 'country' => 'US'],
+        ]]);
 
-        $order = app(Registry::class)->reserveSouvenir(Product::firstWhere('slug', 'moon-dust-sample'), ['email' => 'dust@example.test']);
+        $product = Product::firstWhere('slug', 'moon-dust-sample');
+        $order = app(Registry::class)->reserveSouvenir($product, ['email' => 'dust@example.test']);
 
-        $this->postJson(route('checkout.create', $order))->assertOk();
-        $this->postJson(route('checkout.capture', $order))->assertOk();
+        $this->post(route('checkout.start', $order))->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_1');
+        $this->get(route('checkout.return', $order))->assertRedirect(route('orders.show', $order));
 
-        $this->assertTrue($order->refresh()->isPaid());
+        $order->refresh();
+        $this->assertTrue($order->isPaid());
+        $this->assertSame('Boca Raton', $order->shipping['address']['admin_area_2']);
+        $this->assertSame('Dusty Rhodes', $order->shipping['name']['full_name']);
 
-        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/v2/checkout/orders')
-            && $request['purchase_units'][0]['amount']['value'] === '114.00'
-            && $request['purchase_units'][0]['amount']['breakdown']['handling']['value'] === '15.00'
-            && $request['payment_source']['paypal']['experience_context']['shipping_preference'] === 'GET_FROM_FILE');
+        Http::assertSent(fn ($request) => $request->method() === 'POST'
+            && $request['line_items'][0]['price_data']['unit_amount'] == 9900
+            && $request['line_items'][1]['price_data']['unit_amount'] == 1500
+            && $request['shipping_address_collection']['allowed_countries'] === ['US']);
 
         Mail::assertQueued(OrderConfirmation::class, function ($mail) {
             $mail->assertSeeInHtml('Holiday Gift Delivery Notice');
@@ -171,6 +179,9 @@ class PebbleTest extends TestCase
             return $mail->hasTo('dust@example.test');
         });
         Mail::assertQueued(SaleNotification::class, fn ($mail) => str_starts_with($mail->envelope()->subject, 'New payment: Moon Dust Specimen, $114.00'));
+
+        // Cancelling on Stripe returns to the product page.
+        $this->assertSame(route('souvenirs.show', $product), (new \ReflectionMethod(CheckoutController::class, 'cancelUrl'))->invoke(app(CheckoutController::class), $order));
     }
 
     public function test_new_member_gets_the_welcome_email_and_certificate(): void

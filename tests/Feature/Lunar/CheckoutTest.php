@@ -167,12 +167,13 @@ class CheckoutTest extends TestCase
 
     public function test_newsletter_only_for_buyers_who_opt_in(): void
     {
-        $this->fakePayPal('164.00');
+        $this->fakeStripe();
         $order = app(Registry::class)->reserve($this->tier('standard'), ['email' => 'no@example.test', 'plaque_name' => 'Jane Patriot']);
 
-        $this->postJson(route('checkout.create', $order));
-        $this->postJson(route('checkout.capture', $order))->assertOk();
+        $this->post(route('checkout.start', $order));
+        $this->get(route('checkout.return', $order))->assertRedirect(route('orders.show', $order));
 
+        $this->assertTrue($order->fresh()->isPaid());
         Queue::assertNotPushed(SubscribeToBeehiiv::class);
     }
 
@@ -186,30 +187,28 @@ class CheckoutTest extends TestCase
         $this->get('/')->assertSee('ALPHA FOUNDER SLOTS SOLD OUT');
     }
 
-    public function test_full_paypal_flow_marks_order_paid_and_sends_confirmation(): void
+    public function test_full_stripe_flow_marks_order_paid_and_sends_confirmation(): void
     {
-        $this->fakePayPal('164.00');
+        $this->fakeStripe();
         $order = app(Registry::class)->reserve($this->tier('standard'), ['email' => 'jane@example.test', 'plaque_name' => 'Jane Patriot', 'marketing_opt_in' => true]);
 
-        $this->postJson(route('checkout.create', $order))->assertOk()->assertJson(['id' => 'PP-ORDER-1']);
-        $this->postJson(route('checkout.capture', $order))->assertOk()->assertJson(['redirect' => route('orders.show', $order)]);
+        $this->post(route('checkout.start', $order))->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_1');
+        $this->assertSame('cs_test_1', $order->fresh()->stripe_session_id);
+
+        $this->get(route('checkout.return', $order).'?session_id=cs_test_1')->assertRedirect(route('orders.show', $order));
 
         $order->refresh();
         $this->assertSame(OrderStatus::Paid, $order->status);
         $this->assertSame(51, $order->slot_number);
-        $this->assertSame('CAP-1', $order->paypal_capture_id);
+        $this->assertSame('pi_test_1', $order->stripe_payment_intent_id);
         $this->assertSame('Jane', $order->payer_first_name);
+        $this->assertSame('Q Patriot', $order->payer_last_name);
         $this->assertTrue($order->locks_at->between(now()->addHours(47), now()->addHours(49)));
 
         Mail::assertQueued(OrderConfirmation::class, fn ($mail) => $mail->hasTo('jane@example.test') && $mail->order->slot_number === 51);
-        Mail::assertQueued(OrderConfirmation::class, function ($mail) {
-            $mail->assertSeeInHtml('Thank you for your support of The Lunar Society Network.');
-
-            return true;
-        });
         Mail::assertQueued(SaleNotification::class, function ($mail) {
             $mail->assertSeeInHtml('New payment: Beta Founder');
-            $mail->assertSeeInHtml('Jane Patriot');
+            $mail->assertSeeInHtml('pi_test_1');
 
             return $mail->hasTo(config('lunar.notify_email'))
                 && str_starts_with($mail->envelope()->subject, 'New payment: Beta Founder, $164.00');
@@ -218,63 +217,137 @@ class CheckoutTest extends TestCase
 
         $this->get(route('orders.show', $order))->assertSee('#051')->assertSee('Welcome, Founder');
 
-        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/v2/checkout/orders')
-            && $request['purchase_units'][0]['amount']['value'] === '164.00'
-            && $request['purchase_units'][0]['amount']['breakdown']['item_total']['value'] === '149.00'
-            && $request['purchase_units'][0]['amount']['breakdown']['handling']['value'] === '15.00'
-            && $request['payment_source']['paypal']['experience_context']['shipping_preference'] === 'NO_SHIPPING');
+        Http::assertSent(fn ($request) => $request->method() === 'POST'
+            && str_ends_with($request->url(), '/v1/checkout/sessions')
+            && $request['client_reference_id'] === $order->uuid
+            && $request['customer_email'] === 'jane@example.test'
+            && $request['line_items'][0]['price_data']['unit_amount'] == 14900
+            && $request['line_items'][1]['price_data']['unit_amount'] == 1500
+            && $request['expires_at'] >= now()->addMinutes(30)->getTimestamp()
+            && ! isset($request['shipping_address_collection']));
     }
 
-    public function test_capture_is_idempotent(): void
+    public function test_returning_twice_completes_once(): void
     {
-        $this->fakePayPal('164.00');
+        $this->fakeStripe();
         $order = app(Registry::class)->reserve($this->tier('standard'), ['email' => 'jane@example.test', 'plaque_name' => 'Jane Patriot']);
 
-        $this->postJson(route('checkout.create', $order));
-        $this->postJson(route('checkout.capture', $order))->assertOk();
-        $this->postJson(route('checkout.capture', $order))->assertOk();
+        $this->post(route('checkout.start', $order));
+        $this->get(route('checkout.return', $order));
+        $this->get(route('checkout.return', $order));
+        $this->post(route('checkout.start', $order))->assertRedirect(route('orders.show', $order));
 
         Mail::assertQueued(OrderConfirmation::class, 1);
         Mail::assertQueued(SaleNotification::class, 1);
     }
 
-    public function test_amount_mismatch_does_not_mark_paid(): void
+    public function test_an_open_session_is_reused_instead_of_charging_twice(): void
     {
-        $this->fakePayPal('1.00');
+        $this->fakeStripe(paymentStatus: 'unpaid');
         $order = app(Registry::class)->reserve($this->tier('standard'), ['email' => 'jane@example.test', 'plaque_name' => 'Jane Patriot']);
 
-        $this->postJson(route('checkout.create', $order));
-        $this->postJson(route('checkout.capture', $order))->assertStatus(202);
+        $this->post(route('checkout.start', $order));
+        $this->post(route('checkout.start', $order))->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_1');
+
+        Http::assertSentCount(2); // one create, one lookup
+        $this->get(route('checkout.return', $order))->assertRedirect(route('orders.show', $order));
+        $this->assertSame(OrderStatus::Pending, $order->fresh()->status);
+    }
+
+    public function test_amount_mismatch_does_not_mark_paid(): void
+    {
+        $this->fakeStripe(100);
+        $order = app(Registry::class)->reserve($this->tier('standard'), ['email' => 'jane@example.test', 'plaque_name' => 'Jane Patriot']);
+
+        $this->post(route('checkout.start', $order));
+        $this->get(route('checkout.return', $order));
 
         $this->assertSame(OrderStatus::Pending, $order->fresh()->status);
         Mail::assertNothingQueued();
     }
 
-    public function test_capture_is_refused_when_the_hold_lapsed_and_tier_filled(): void
+    public function test_payment_is_refused_when_the_hold_lapsed_and_tier_filled(): void
     {
-        $this->fakePayPal('199.00');
+        $this->fakeStripe();
         $order = app(Registry::class)->reserve($this->tier('alpha'), ['email' => 'jane@example.test', 'plaque_name' => 'Jane Patriot']);
-        $this->postJson(route('checkout.create', $order));
 
-        $this->travel(20)->minutes();
+        $this->travel(40)->minutes();
         foreach (range(1, 50) as $n) {
             $this->paidOrder('alpha');
         }
 
-        $this->postJson(route('checkout.capture', $order))->assertStatus(409);
-        Http::assertNotSent(fn ($request) => str_ends_with($request->url(), '/capture'));
+        $this->post(route('checkout.start', $order))
+            ->assertRedirect(route('claim', 'alpha'))
+            ->assertSessionHas('payment_error', fn ($m) => str_contains($m, 'You have not been charged'));
+        Http::assertNothingSent();
     }
 
-    public function test_pebble_mode_asks_paypal_for_a_shipping_address(): void
+    public function test_checkout_waits_politely_until_stripe_keys_are_set(): void
     {
-        config(['lunar.pebble_included' => true]);
-        $this->fakePayPal();
+        config(['services.stripe.secret' => null]);
+        Http::fake();
         $order = app(Registry::class)->reserve($this->tier('standard'), ['email' => 'jane@example.test', 'plaque_name' => 'Jane Patriot']);
 
-        $this->postJson(route('checkout.create', $order))->assertOk();
+        $this->post(route('checkout.start', $order))
+            ->assertRedirect(route('claim', 'standard'))
+            ->assertSessionHas('payment_error', 'Card payments open soon. Please check back shortly.');
+        Http::assertNothingSent();
+    }
 
-        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/v2/checkout/orders')
-            && $request['payment_source']['paypal']['experience_context']['shipping_preference'] === 'GET_FROM_FILE');
+    public function test_pebble_mode_asks_stripe_for_a_shipping_address(): void
+    {
+        config(['lunar.pebble_included' => true]);
+        $this->fakeStripe();
+        $order = app(Registry::class)->reserve($this->tier('standard'), ['email' => 'jane@example.test', 'plaque_name' => 'Jane Patriot']);
+
+        $this->post(route('checkout.start', $order));
+
+        Http::assertSent(fn ($request) => $request->method() === 'POST'
+            && $request['shipping_address_collection']['allowed_countries'] === ['US']);
+    }
+
+    public function test_payment_step_shows_the_stripe_button(): void
+    {
+        $order = app(Registry::class)->reserve($this->tier('standard'), ['email' => 'jane@example.test', 'plaque_name' => 'Jane Patriot']);
+
+        session(['claim.order' => $order->uuid]);
+
+        Livewire::test('pages::claim')->assertSet('step', 2)
+            ->assertSee(route('checkout.start', $order))
+            ->assertSee('Pay securely $164.00')
+            ->assertDontSee('PayPal');
+    }
+
+    public function test_stripe_webhook_rejects_bad_signatures_and_pays_abandoned_checkouts(): void
+    {
+        config(['services.stripe.webhook_secret' => 'whsec_test']);
+        $order = app(Registry::class)->reserve($this->tier('standard'), ['email' => 'jane@example.test', 'plaque_name' => 'Jane Patriot']);
+        $session = $this->stripeSession($order->uuid, $order->amount_cents);
+
+        $this->postStripeEvent('checkout.session.completed', $session, 'whsec_wrong')->assertStatus(400);
+        $this->assertFalse($order->fresh()->isPaid());
+
+        $this->postStripeEvent('checkout.session.completed', $session)->assertOk();
+        $this->postStripeEvent('checkout.session.completed', $session)->assertOk();
+
+        $order->refresh();
+        $this->assertTrue($order->isPaid());
+        $this->assertSame('cs_test_1', $order->stripe_session_id);
+        $this->assertSame(51, $order->slot_number);
+        Mail::assertQueued(OrderConfirmation::class, 1);
+    }
+
+    public function test_full_stripe_refund_releases_the_slot_but_partial_does_not(): void
+    {
+        config(['services.stripe.webhook_secret' => 'whsec_test']);
+        $order = $this->paidOrder('standard', ['stripe_payment_intent_id' => 'pi_9', 'amount_cents' => 16400]);
+
+        $this->postStripeEvent('charge.refunded', ['payment_intent' => 'pi_9', 'amount_refunded' => 1000])->assertOk();
+        $this->assertSame(OrderStatus::Paid, $order->fresh()->status);
+
+        $this->postStripeEvent('charge.refunded', ['payment_intent' => 'pi_9', 'amount_refunded' => 16400])->assertOk();
+        $this->assertSame(OrderStatus::Refunded, $order->fresh()->status);
+        $this->assertNull($order->fresh()->slot_number);
     }
 
     public function test_confirmation_email_renders_with_certificate(): void

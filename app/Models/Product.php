@@ -58,7 +58,7 @@ class Product extends Model
     }
 
     /**
-     * Price line with the fee: "$49 + $15", or "$99 via Barter Sales + $15 by PayPal".
+     * Price line with the fee: "$49 + $15", or "$99 via Barter Sales + $15 by card".
      */
     public function priceWithFeeLabel(): string
     {
@@ -66,7 +66,7 @@ class Product extends Model
         $fee = $fee > 0 ? ' + '.Registry::processingFeeLabel() : '';
 
         return $this->barter
-            ? $this->priceLabel().' via Barter Sales'.$fee.' by PayPal'
+            ? $this->priceLabel().' via Barter Sales'.$fee.' by card'
             : $this->priceLabel().$fee;
     }
 

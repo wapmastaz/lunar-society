@@ -14,28 +14,32 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * Turn a completed PayPal capture into a paid order. Safe to call more than
- * once for the same order (return URL and webhook may both arrive).
+ * Turn a paid Stripe Checkout session into a paid order. Safe to call more
+ * than once for the same order (the return URL and the webhook may both arrive).
  */
 class CompleteOrder
 {
     public function __construct(protected Registry $registry) {}
 
     /**
-     * @param  array<string, mixed>  $paypalOrder  Capture response or order details from PayPal.
+     * @param  array<string, mixed>  $session  Checkout Session object from Stripe.
      */
-    public function handle(Order $order, array $paypalOrder): bool
+    public function handle(Order $order, array $session): bool
     {
-        $capture = Arr::get($paypalOrder, 'purchase_units.0.payments.captures.0', []);
-
-        if (Arr::get($capture, 'status') !== 'COMPLETED') {
+        if (Arr::get($session, 'payment_status') !== 'paid') {
             return false;
         }
 
-        $paidCents = (int) round(((float) Arr::get($capture, 'amount.value')) * 100);
+        if (Arr::get($session, 'client_reference_id') !== $order->uuid) {
+            Log::critical('Stripe session belongs to another order', ['order' => $order->uuid, 'session' => Arr::get($session, 'id')]);
+
+            return false;
+        }
+
+        $paidCents = (int) Arr::get($session, 'amount_total');
 
         if ($paidCents !== $order->amount_cents) {
-            Log::critical('PayPal capture amount mismatch', [
+            Log::critical('Stripe payment amount mismatch', [
                 'order' => $order->uuid,
                 'expected' => $order->amount_cents,
                 'paid' => $paidCents,
@@ -44,19 +48,22 @@ class CompleteOrder
             return false;
         }
 
-        $completed = DB::transaction(function () use ($order, $paypalOrder, $capture) {
+        $completed = DB::transaction(function () use ($order, $session) {
             $order = Order::query()->lockForUpdate()->findOrFail($order->id);
 
             if ($order->isPaid()) {
                 return false;
             }
 
+            [$first, $last] = self::splitName((string) Arr::get($session, 'customer_details.name'));
+
             $order->update([
                 'status' => OrderStatus::Paid,
-                'paypal_capture_id' => Arr::get($capture, 'id'),
-                'payer_first_name' => Arr::get($paypalOrder, 'payer.name.given_name'),
-                'payer_last_name' => Arr::get($paypalOrder, 'payer.name.surname'),
-                'shipping' => Arr::get($paypalOrder, 'purchase_units.0.shipping'),
+                'stripe_session_id' => Arr::get($session, 'id'),
+                'stripe_payment_intent_id' => self::id(Arr::get($session, 'payment_intent')),
+                'payer_first_name' => $first,
+                'payer_last_name' => $last,
+                'shipping' => self::shipping(Arr::get($session, 'shipping_details')),
                 'paid_at' => now(),
                 'locks_at' => $order->isFounder() ? now()->addHours((int) config('lunar.name_lock_hours')) : null,
                 'hold_expires_at' => null,
@@ -84,5 +91,50 @@ class CompleteOrder
         }
 
         return true;
+    }
+
+    /**
+     * "Jane Q Patriot" -> ["Jane", "Q Patriot"].
+     *
+     * @return array{0: string|null, 1: string|null}
+     */
+    protected static function splitName(string $name): array
+    {
+        $parts = preg_split('/\s+/', trim($name), 2) ?: [];
+
+        return [($parts[0] ?? '') ?: null, ($parts[1] ?? '') ?: null];
+    }
+
+    /**
+     * An expandable Stripe field is either an id or the expanded object.
+     */
+    protected static function id(mixed $value): ?string
+    {
+        return is_array($value) ? ($value['id'] ?? null) : ($value ?: null);
+    }
+
+    /**
+     * Stripe's shipping details, stored in the shape the shipping export already reads.
+     *
+     * @param  array<string, mixed>|null  $details
+     * @return array<string, mixed>|null
+     */
+    protected static function shipping(?array $details): ?array
+    {
+        if (! $details) {
+            return null;
+        }
+
+        return [
+            'name' => ['full_name' => Arr::get($details, 'name')],
+            'address' => [
+                'address_line_1' => Arr::get($details, 'address.line1'),
+                'address_line_2' => Arr::get($details, 'address.line2'),
+                'admin_area_2' => Arr::get($details, 'address.city'),
+                'admin_area_1' => Arr::get($details, 'address.state'),
+                'postal_code' => Arr::get($details, 'address.postal_code'),
+                'country_code' => Arr::get($details, 'address.country'),
+            ],
+        ];
     }
 }

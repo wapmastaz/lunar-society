@@ -111,7 +111,7 @@ new #[Title('Orders')] class extends Component {
         ]);
 
         unset($this->stats);
-        Flux::toast(text: 'Marked as refunded. Remember to issue the refund in PayPal too.');
+        Flux::toast(text: 'Marked as refunded. Remember to issue the refund in Stripe (or PayPal for older orders) too.');
     }
 }; ?>
 
@@ -217,7 +217,7 @@ new #[Title('Orders')] class extends Component {
                                     @if ($order->isFounder())
                                         <flux:menu.item icon="pencil-square" wire:click="edit({{ $order->id }})">Edit name</flux:menu.item>
                                     @endif
-                                    <flux:menu.item icon="arrow-uturn-left" variant="danger" wire:click="markRefunded({{ $order->id }})" wire:confirm="Mark this order refunded and release its slot? Issue the refund in PayPal as well.">Mark refunded</flux:menu.item>
+                                    <flux:menu.item icon="arrow-uturn-left" variant="danger" wire:click="markRefunded({{ $order->id }})" wire:confirm="Mark this order refunded and release its slot? Issue the refund in Stripe (or PayPal for older orders) as well.">Mark refunded</flux:menu.item>
                                 </flux:menu>
                             </flux:dropdown>
                         @endif

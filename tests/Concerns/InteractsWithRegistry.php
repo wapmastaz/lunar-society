@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\Tier;
 use Database\Seeders\TierSeeder;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Testing\TestResponse;
 
 trait InteractsWithRegistry
 {
@@ -41,38 +42,67 @@ trait InteractsWithRegistry
     }
 
     /**
+     * A Stripe Checkout Session as the API returns it.
+     *
+     * @param  array<string, mixed>  $extra
      * @return array<string, mixed>
      */
-    protected function captureResponse(string $value, string $status = 'COMPLETED', string $orderId = 'PP-ORDER-1'): array
+    protected function stripeSession(string $orderUuid, int $amountTotal, string $paymentStatus = 'paid', array $extra = []): array
     {
-        return [
-            'id' => $orderId,
-            'status' => $status,
-            'payer' => ['name' => ['given_name' => 'Jane', 'surname' => 'Patriot']],
-            'purchase_units' => [[
-                'shipping' => [
-                    'name' => ['full_name' => 'Jane Patriot'],
-                    'address' => ['address_line_1' => '1 Main St', 'admin_area_2' => 'Boca Raton', 'admin_area_1' => 'FL', 'postal_code' => '33445', 'country_code' => 'US'],
-                ],
-                'payments' => ['captures' => [[
-                    'id' => 'CAP-1',
-                    'status' => $status,
-                    'amount' => ['currency_code' => 'USD', 'value' => $value],
-                ]]],
-            ]],
-        ];
+        return array_merge([
+            'id' => 'cs_test_1',
+            'object' => 'checkout.session',
+            'url' => 'https://checkout.stripe.com/c/pay/cs_test_1',
+            'status' => $paymentStatus === 'paid' ? 'complete' : 'open',
+            'payment_status' => $paymentStatus,
+            'client_reference_id' => $orderUuid,
+            'amount_total' => $amountTotal,
+            'currency' => 'usd',
+            'payment_intent' => 'pi_test_1',
+            'customer_details' => ['name' => 'Jane Q Patriot', 'email' => 'jane@example.test'],
+            'shipping_details' => null,
+        ], $extra);
     }
 
     /**
+     * Fake Stripe: creating a session returns cs_test_1; retrieving it returns it for
+     * whichever order holds it, paid for $amountTotal (null: the order's own amount).
+     *
      * @param  array<string, mixed>  $extra
      */
-    protected function fakePayPal(string $captureValue = '164.00', array $extra = []): void
+    protected function fakeStripe(?int $amountTotal = null, string $paymentStatus = 'paid', array $extra = []): void
     {
-        Http::fake(array_merge([
-            '*/v1/oauth2/token' => Http::response(['access_token' => 'test-token']),
-            '*/v2/checkout/orders' => Http::response(['id' => 'PP-ORDER-1', 'status' => 'CREATED']),
-            '*/v2/checkout/orders/PP-ORDER-1/capture' => Http::response($this->captureResponse($captureValue)),
-            '*/v2/checkout/orders/PP-ORDER-1' => Http::response($this->captureResponse($captureValue)),
-        ], $extra));
+        config(['services.stripe.secret' => 'sk_test_123', 'services.stripe.webhook_secret' => 'whsec_test']);
+
+        Http::fake(function ($request) use ($amountTotal, $paymentStatus, $extra) {
+            if ($request->method() === 'POST' && str_ends_with($request->url(), '/v1/checkout/sessions')) {
+                return Http::response(['id' => 'cs_test_1', 'url' => 'https://checkout.stripe.com/c/pay/cs_test_1', 'status' => 'open']);
+            }
+
+            if ($request->method() === 'GET' && str_contains($request->url(), '/v1/checkout/sessions/cs_test_1')) {
+                $order = Order::firstWhere('stripe_session_id', 'cs_test_1');
+
+                return Http::response($this->stripeSession($order->uuid, $amountTotal ?? $order->amount_cents, $paymentStatus, $extra));
+            }
+
+            return Http::response(['error' => ['message' => 'unexpected']], 404);
+        });
+    }
+
+    /**
+     * POST a signed Stripe webhook event.
+     *
+     * @param  array<string, mixed>  $object
+     */
+    protected function postStripeEvent(string $type, array $object, ?string $secret = 'whsec_test'): TestResponse
+    {
+        $payload = json_encode(['id' => 'evt_test', 'type' => $type, 'data' => ['object' => $object]]);
+        $t = time();
+        $signature = 't='.$t.',v1='.hash_hmac('sha256', $t.'.'.$payload, (string) $secret);
+
+        return $this->call('POST', '/stripe/webhook', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_STRIPE_SIGNATURE' => $signature,
+        ], $payload);
     }
 }

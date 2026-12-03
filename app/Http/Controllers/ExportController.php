@@ -28,7 +28,7 @@ class ExportController extends Controller
 
     /**
      * Paid orders with an address: the one typed on the registration form,
-     * or the one given to PayPal (souvenir orders).
+     * or the one given at checkout (souvenir orders).
      */
     public function shipping(): StreamedResponse
     {

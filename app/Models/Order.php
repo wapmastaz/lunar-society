@@ -33,6 +33,8 @@ use Illuminate\Support\Str;
  * @property Carbon|null $hold_expires_at
  * @property string|null $paypal_order_id
  * @property string|null $paypal_capture_id
+ * @property string|null $stripe_session_id
+ * @property string|null $stripe_payment_intent_id
  * @property Carbon|null $paid_at
  * @property Carbon|null $locks_at
  * @property Carbon|null $refunded_at
@@ -121,7 +123,7 @@ class Order extends Model
     }
 
     /**
-     * First name for greetings: PayPal's payer name, else the form's full name.
+     * First name for greetings: the payer name from checkout, else the form's full name.
      */
     public function greetingName(): ?string
     {

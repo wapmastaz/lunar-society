@@ -6,10 +6,10 @@ Hi {{ $order->payer_first_name ?: 'there' }},
 
 Thank you for your support of {{ config('lunar.brand') }}.
 
-Your order for **{{ $order->product->name }}** ({{ $order->amountLabel() }}) is confirmed. It will be mailed to the address you gave PayPal.
+Your order for **{{ $order->product->name }}** ({{ $order->amountLabel() }}) is confirmed. It will be mailed to the address you gave at checkout.
 
 @if ($order->product->barter)
-The {{ $order->product->priceLabel() }} package price is paid as a Barter payment through Barter Sales. The {{ $order->amountLabel() }} paid by PayPal covers {{ config('lunar.fee_note') }}.
+The {{ $order->product->priceLabel() }} package price is paid as a Barter payment through Barter Sales. The {{ $order->amountLabel() }} paid by card covers {{ config('lunar.fee_note') }}.
 @else
 The {{ \App\Services\Registry::processingFeeLabel() }} fee covers {{ config('lunar.fee_note') }}.
 @endif

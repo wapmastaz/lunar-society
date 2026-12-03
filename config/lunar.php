@@ -13,7 +13,7 @@ return [
 
     'brand' => 'The Lunar Society Network',
     'podcast' => 'Adventures With Mr SuperTrump',
-    'entity' => env('LUNAR_ENTITY', 'Mr SuperTrump'), // CONFIRM exact legal name on PayPal
+    'entity' => env('LUNAR_ENTITY', 'Mr SuperTrump'), // CONFIRM exact legal name (Stripe: Adventures With Mr SuperTrump LLC)
     'domain' => env('LUNAR_DOMAIN', 'MrSuperTrump.com'), // CONFIRM
     'city' => env('LUNAR_CITY', 'Boca Raton, FL 33445'), // CONFIRM (welcome email said Delray Beach)
     'email' => env('LUNAR_EMAIL', 'MrSuperTrump77@gmail.com'),
@@ -35,7 +35,7 @@ return [
     'target_date' => 'January 18, 2029', // MJ Schultz's stated goal, always shown as a target
     'target_date_short' => '2029',
     'queue_via_scheduler' => (bool) env('QUEUE_VIA_SCHEDULER', false),
-    'hold_minutes' => 15,
+    'hold_minutes' => 35, // outlives the 31-minute Stripe Checkout session
     'name_lock_hours' => 48,
     'name_max_length' => 30,
     'couple_addon_cents' => 3000,
@@ -46,7 +46,7 @@ return [
     | Physical gift
     |--------------------------------------------------------------------------
     |
-    | When the pebble gift box is included, PayPal collects a shipping address
+    | When the pebble gift box is included, Stripe collects a shipping address
     | and the shipping cutoffs are shown. CONFIRM with the client.
     |
     */

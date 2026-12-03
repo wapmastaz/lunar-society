@@ -117,7 +117,7 @@ class Registry
     /**
      * Create a pending souvenir order (no slot, no capacity limit).
      *
-     * A Barter Sales product's price is paid outside PayPal, so the order only charges the fee.
+     * A Barter Sales product's price is paid outside this site, so the order only charges the fee.
      *
      * @param  array{email: string, list_name?: string|null, show_full_name?: bool, marketing_opt_in?: bool, ip_address?: string|null}  $data
      */

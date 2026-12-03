@@ -47,7 +47,7 @@ class RegistryTest extends TestCase
         }
 
         $hold = $this->registry->reserve($alpha, ['email' => 'a@example.test', 'plaque_name' => 'Hold One']);
-        $this->travel(16)->minutes();
+        $this->travel(config('lunar.hold_minutes') + 1)->minutes();
 
         $this->assertSame(1, $this->registry->expireHolds());
         $this->assertSame(OrderStatus::Expired, $hold->fresh()->status);
@@ -90,12 +90,12 @@ class RegistryTest extends TestCase
     {
         $alpha = $this->tier('alpha');
         $hold = $this->registry->reserve($alpha, ['email' => 'a@example.test', 'plaque_name' => 'Late Payer']);
-        $this->travel(20)->minutes();
+        $this->travel(config('lunar.hold_minutes') + 5)->minutes();
 
         $this->assertTrue($this->registry->confirmHold($hold));
         $this->assertTrue($hold->fresh()->holdIsActive());
 
-        $this->travel(20)->minutes();
+        $this->travel(config('lunar.hold_minutes') + 5)->minutes();
         foreach (range(1, 50) as $n) {
             $this->paidOrder('alpha');
         }
