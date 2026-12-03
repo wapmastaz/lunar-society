@@ -5,33 +5,31 @@
 
 <div style="text-align: center;">
 
-# Welcome to the Society!
+# Welcome New Member!
 
-**You are now a New Lunar Society Member.**
+**You are now a member of the Lunar Society Network.**
 
 </div>
 
 <x-mail::panel>
 Dear {{ $order->greetingName() ?? ($order->payer_first_name ?: 'friend') }},
 
-Thank you for your support of {{ config('lunar.brand') }}. You have joined a fellowship of thinkers, builders and dreamers who believe in Intergalactic Peace and the journey to the Moon. We are glad to have you with us.
+Thank you for your support of {{ config('lunar.brand') }}. You have joined a fellowship of thinkers, builders and dreamers who believe in Galactic Peace and No Wars in Space. We are glad to have you with us.
 </x-mail::panel>
 
-@if (config('lunar.member_offers'))
-## Your special member offers
+## What every New Member receives
 
-@foreach (config('lunar.member_offers') as $offer)
-- {{ $offer }}
-@endforeach
-@else
-Watch your inbox: your special member offers will follow by email.
-@endif
+- A personalized Lunar Society Network Members certificate (attached to this email)
+- This welcome message
+- Other special Lunar Society Network collectibles from our Space Jewelry Collection
+
+@include('mail.partials.jewelry')
 
 @if ($order->list_name)
 **{{ $order->publicName() }}** will appear on our New Members list: {{ route('supporters') }}
 @endif
 
-<x-mail::button :url="route('charter')">
+<x-mail::button :url="route('charter')" color="primary">
 Read our Founders Charter
 </x-mail::button>
 
@@ -40,7 +38,8 @@ Your membership ({{ $order->amountLabel() }}) is separate from Registered Founde
 Questions? Just reply to this email.
 
 To the Moon and beyond,<br>
-The Lunar Society Network team, {{ config('lunar.podcast') }}
+{{ config('lunar.certificate_signatory.name') }}, {{ config('lunar.certificate_signatory.title') }}<br>
+The Lunar Society Network, {{ config('lunar.podcast') }}
 
 <x-mail::subcopy>
 {{ config('lunar.disclaimer') }}

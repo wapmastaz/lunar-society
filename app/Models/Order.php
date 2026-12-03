@@ -129,7 +129,7 @@ class Order extends Model
     }
 
     /**
-     * The buyer's class: the Founder tier, or the offering (Booster, Follower, ...).
+     * The buyer's class: the Founder tier, or the offering (Founding Donor, Supporter, ...).
      */
     public function classLabel(): string
     {

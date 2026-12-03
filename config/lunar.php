@@ -71,23 +71,25 @@ return [
 
     // Ways to support besides a Founder slot (dollars; 0 hides one). Run
     // `php artisan db:seed --class=ProductSeeder --force` after changing these.
-    // Only items that ship ($99 and up) carry the $15 fee.
+    // Only items that ship carry the $15 fee.
     'offerings' => [
-        'booster' => env('LUNAR_BOOSTER_PRICE', 25),
-        'supporter' => env('LUNAR_SUPPORTER_PRICE', 49),
-        'member' => env('LUNAR_MEMBER_PRICE', 79), // e-card welcome, nothing shipped
-        'moon-dust-sample' => env('LUNAR_MOON_DUST_PRICE', 99), // the specimen, name not on the plaque
+        'founding-donor' => env('LUNAR_FOUNDING_DONOR_PRICE', 20), // name on the Founding Donor list
+        'supporter' => env('LUNAR_SUPPORTER_PRICE', 49), // Supporters list + gold e-certificate
+        'member' => env('LUNAR_MEMBER_PRICE', 79), // New Member welcome email + certificate
+        'moon-dust-sample' => env('LUNAR_MOON_DUST_PRICE', 0), // hidden for now; 99 brings it back
     ],
 
-    // Special offers listed in the New Lunar Society Member e-card. Empty: the e-card
-    // says offers will follow by email.
-    'member_offers' => [],
+    // The Space Jewelry Collection. Empty: emails say it is coming soon.
+    'jewelry_url' => env('LUNAR_JEWELRY_URL'),
+
+    // Signs the Founding Supporter and New Member e-certificates.
+    'certificate_signatory' => ['name' => 'Mitchell J Schultz', 'title' => 'Executive Director'],
 
     // Image for an offering page without its own photo. Path under public/.
     'souvenir_image' => env('LUNAR_PEBBLE_IMAGE'),
 
-    // The Booster list goes up on the site from this date.
-    'booster_list_from' => '2026-12-20',
+    // The Founding Donor list goes up on the site from this date ("published after December 31st").
+    'donor_list_from' => '2027-01-01',
 
     // What the flat $15 fee pays for.
     'fee_note' => '$5 for the Fallen Astronauts Education Fund and $10 for shipping and handling',

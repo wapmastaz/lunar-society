@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Services\Registry;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * @property int $id
@@ -24,7 +26,7 @@ class Product extends Model
 {
     /** Public lists a product can put its buyer on. */
     public const LISTS = [
-        'boosters' => 'Booster list',
+        'boosters' => 'Founding Donor list', // key kept from the Booster days, so earlier Boosters stay listed
         'followers' => 'Followers list', // retired offering, kept for past orders
         'supporters' => 'Supporters list',
         'members' => 'New Members list',
@@ -66,6 +68,40 @@ class Product extends Model
         return $this->barter
             ? $this->priceLabel().' via Barter Sales'.$fee.' by PayPal'
             : $this->priceLabel().$fee;
+    }
+
+    /**
+     * Button text: "Become a Founding Donor", "Become a Member", or "Order now" for an item that ships.
+     */
+    public function ctaLabel(): string
+    {
+        return $this->ships ? 'Order now' : 'Become a '.Str::after($this->name, 'New ');
+    }
+
+    /**
+     * The e-certificate emailed with this offering, if any.
+     *
+     * @return array{title: string, file: string}|null
+     */
+    public function certificate(): ?array
+    {
+        return match ($this->slug) {
+            'supporter' => ['title' => 'Founding Supporter', 'file' => 'Founding-Supporter'],
+            'member' => ['title' => 'New Member', 'file' => 'New-Member'],
+            default => null,
+        };
+    }
+
+    /**
+     * When the Founding Donor list goes up, and the day before it ("published after December 31st").
+     *
+     * @return array{from: Carbon, after: string}
+     */
+    public static function donorListDates(): array
+    {
+        $from = Carbon::parse(config('lunar.donor_list_from'), 'America/New_York')->startOfDay();
+
+        return ['from' => $from, 'after' => $from->copy()->subDay()->format('F jS')];
     }
 
     /**

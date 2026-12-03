@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\Product;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Carbon;
 
 class ProductSeeder extends Seeder
 {
@@ -14,37 +13,37 @@ class ProductSeeder extends Seeder
     public function run(): void
     {
         $prices = config('lunar.offerings');
-        $listedFrom = Carbon::parse(config('lunar.booster_list_from'))->format('F j');
+        $listedAfter = Product::donorListDates()['after'];
 
         // Earlier line-ups, retired. Kept (inactive) so past orders still show what was bought.
-        Product::whereIn('slug', ['space-pebble', 'generous-supporter', 'affiliate-membership', 'follower', 'moon-dust-supporter', 'trade-associate'])->update(['active' => false]);
+        Product::whereIn('slug', ['space-pebble', 'generous-supporter', 'affiliate-membership', 'follower', 'moon-dust-supporter', 'trade-associate', 'booster'])->update(['active' => false]);
 
         $products = [
-            'booster' => [
-                'name' => 'Booster',
-                'tagline' => 'Your name on our Booster list',
-                'description' => "Get your name on our Booster list here on the site, published after {$listedFrom}. Boosters receive a listing only: nothing is shipped, and it does not include a Founder slot.",
-                'highlights' => ["Your name on the Booster list on our site, published after {$listedFrom}", 'Our heartfelt thanks'],
-                'price' => $prices['booster'],
+            'founding-donor' => [
+                'name' => 'Founding Donor',
+                'tagline' => 'Your name on our Founding Donor list',
+                'description' => "Get your name on our Founding Donor list here on the site, published after {$listedAfter}. Nothing is shipped, and it does not include a Founder slot.",
+                'highlights' => ["Your name on the Founding Donor list on our site, published after {$listedAfter}", 'Our heartfelt thanks'],
+                'price' => $prices['founding-donor'],
                 'ships' => false,
                 'listing' => 'boosters',
                 'sort' => 1,
             ],
             'supporter' => [
                 'name' => 'Supporter',
-                'tagline' => 'Your name on our Supporters list',
-                'description' => 'Support the Lunar Society Network and get your name on our Supporters list. Nothing is shipped, and it does not include a Founder slot.',
-                'highlights' => ['Your name on our Supporters list', 'Our heartfelt thanks'],
+                'tagline' => 'Your name on our Supporters list, with a gold e-certificate',
+                'description' => 'Support the Lunar Society Network and get your name on our Supporters list with a personalized gold e-certificate. Nothing is shipped, and it does not include a Founder slot.',
+                'highlights' => ['Your name on our Supporters list', 'A personalized gold Founding Supporter e-certificate by email'],
                 'price' => $prices['supporter'],
                 'ships' => false,
                 'listing' => 'supporters',
                 'sort' => 2,
             ],
             'member' => [
-                'name' => 'New Lunar Society Member',
+                'name' => 'New Member',
                 'tagline' => 'Welcome to the Society',
-                'description' => 'Become a New Lunar Society Member. You receive a special welcome e-card by email with some special offers, and your name on our New Members list. No specimen or package is shipped, and it does not include a Founder slot.',
-                'highlights' => ['A special welcome e-card by email, with special offers', 'Your name on our New Members list'],
+                'description' => "Become a member of the Lunar Society Network! You'll receive a membership certificate, a welcome message, and updates about our Space Jewelry Collection. Nothing is shipped, and it does not include a Founder slot.",
+                'highlights' => ['A personalized Lunar Society Network Members certificate', 'A welcome message by email', 'Updates about our Space Jewelry Collection', 'Your name on our New Members list'],
                 'price' => $prices['member'],
                 'ships' => false,
                 'listing' => 'members',

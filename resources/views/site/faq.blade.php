@@ -18,7 +18,7 @@
         ['Will my name be public?', 'Yes, every Founder is listed on our Founders page, shown as first name and last initial.'],
         ['Is this affiliated with President Trump or NASA?', 'No. '.config('lunar.disclaimer')],
         ['What if timelines change?', "Space projects depend on things outside our control, so dates may shift. We'll share every update on the podcast and by email."],
-        ['Are there any extra fees?', 'Founder memberships and items that ship include a flat '.\App\Services\Registry::feeExplained().', shown before you pay. The Booster listing has no fee. There are no other charges.'],
+        ['Are there any extra fees?', 'Founder memberships and items that ship include a flat '.\App\Services\Registry::feeExplained().', shown before you pay. Founding Donor, Supporter and New Member memberships have no fee. There are no other charges.'],
         ['How do I pay?', 'All payments are processed securely by PayPal. You can pay with a PayPal account or a card through PayPal.'],
     ];
 

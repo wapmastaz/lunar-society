@@ -19,7 +19,7 @@ class SiteTest extends TestCase
 
     public function test_every_public_page_shows_the_disclaimer_as_text(): void
     {
-        foreach (['/', '/claim', '/founders', '/souvenirs', '/charter', '/plaque', '/faq', '/about', '/terms', '/privacy', '/disclaimer'] as $uri) {
+        foreach (['/', '/claim', '/founders', '/membership', '/charter', '/plaque', '/faq', '/about', '/terms', '/privacy', '/disclaimer'] as $uri) {
             $this->get($uri)
                 ->assertOk()
                 ->assertSee(config('lunar.disclaimer'))

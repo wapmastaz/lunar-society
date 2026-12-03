@@ -298,11 +298,11 @@ new #[Layout('layouts::site', ['overlayHeader' => true])] #[Title('Be Part of Hi
     @if ($this->contributions->isNotEmpty())
         <section id="contribute" aria-labelledby="contribute-heading" class="mx-auto mt-24 max-w-7xl scroll-mt-6 px-4 sm:px-6">
             <div class="text-center" data-reveal>
-                <p class="eyebrow">Appreciative Contributions</p>
-                <h2 id="contribute-heading" class="mt-4 font-display text-5xl text-white">We Need a Little Help from Our Friends</h2>
+                <p class="eyebrow">Membership</p>
+                <h2 id="contribute-heading" class="mt-4 font-display text-5xl text-white">Be Part of <span class="text-gold">Something Bigger</span></h2>
                 <p class="mx-auto mt-4 max-w-xl text-zinc-300"><span class="font-semibold text-white">Important:</span> these are separate from Registered Founder memberships and don't include a slot on the Founders Plaque.</p>
             </div>
-            <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div @class(['mt-12 grid gap-6 sm:grid-cols-2', 'lg:grid-cols-3' => $this->contributions->count() === 3, 'lg:grid-cols-4' => $this->contributions->count() !== 3])>
                 @foreach ($this->contributions as $product)
                     <div class="flex" data-reveal style="--reveal-delay: {{ $loop->index * 120 }}ms">
                         <article class="panel hover-lift flex w-full flex-col p-6">
@@ -337,7 +337,7 @@ new #[Layout('layouts::site', ['overlayHeader' => true])] #[Title('Be Part of Hi
 
                             <div class="mt-auto pt-6">
                                 <flux:button href="{{ route('souvenirs.show', $product) }}" variant="primary" icon:trailing="arrow-right" class="w-full">
-                                    {{ $product->ships ? 'Order now' : 'Become a '.\Illuminate\Support\Str::after($product->name, 'New Lunar Society ') }}
+                                    {{ $product->ctaLabel() }}
                                 </flux:button>
                             </div>
                         </article>

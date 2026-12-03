@@ -32,17 +32,23 @@ The {{ \App\Services\Registry::processingFeeLabel() }} fee covers {{ config('lun
 
 This is separate from Registered Founder memberships and does not include a slot on the Founders Plaque.
 @else
-# Thank you for your support!
+# Thank you{{ $order->product->slug === 'founding-donor' ? ', Founding Donor' : '' }}!
 
 Hi {{ $order->payer_first_name ?: 'there' }},
 
-Thank you for your support of {{ config('lunar.brand') }}.
+Thank you for your support of {{ config('lunar.brand') }}. Your **{{ $order->product->name }}** contribution of {{ $order->amountLabel() }} is confirmed.
 
-Your **{{ $order->product->name }}** contribution of {{ $order->amountLabel() }} is confirmed. We need a little help from our friends, and you came through. Thank you.
+@if ($certificate = $order->product->certificate())
+<x-mail::panel>
+Your personalized gold **{{ $certificate['title'] }}** certificate is attached to this email. Print it, frame it, share it.
+</x-mail::panel>
+@endif
 
 @if ($order->product->listTitle() && $order->list_name)
-**{{ $order->publicName() }}** will appear on our {{ $order->product->listTitle() }}@if ($order->product->listing === 'boosters'), published on our site after {{ \Illuminate\Support\Carbon::parse(config('lunar.booster_list_from'))->format('F j') }}@endif: {{ route('supporters') }}
+**{{ $order->publicName() }}** will appear on our {{ $order->product->listTitle() }}@if ($order->product->listing === 'boosters'), published on our site after {{ \App\Models\Product::donorListDates()['after'] }}@endif: {{ route('supporters') }}
 @endif
+
+@include('mail.partials.jewelry')
 
 This is separate from Registered Founder memberships and does not include a slot on the Founders Plaque. The Lunar Society Network is a for-profit organization, so contributions are not tax-deductible.
 @endif

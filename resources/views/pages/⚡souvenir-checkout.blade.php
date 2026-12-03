@@ -90,8 +90,8 @@ new #[Layout('layouts::site')] #[Title('Souvenir checkout')] class extends Compo
 }; ?>
 
 <div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16">
-    <a href="{{ route('home') }}" class="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-white">
-        <flux:icon.arrow-left variant="micro" class="size-4" /> Back to the Lunar Society Network
+    <a href="{{ route('souvenirs') }}" class="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-white">
+        <flux:icon.arrow-left variant="micro" class="size-4" /> Back to Membership
     </a>
 
     <div class="mt-8 grid items-start gap-10 lg:grid-cols-2 lg:gap-16">
@@ -100,7 +100,12 @@ new #[Layout('layouts::site')] #[Title('Souvenir checkout')] class extends Compo
                 <img src="{{ asset($product->image_path) }}" alt="{{ $product->name }}" class="aspect-square w-full rounded-3xl object-cover shadow-2xl shadow-black/60 ring-1 ring-white/15">
             @else
                 <div class="rounded-3xl border border-white/10 bg-gradient-to-br from-panel via-[#121729] to-[#1a1710] p-8">
-                    @if ($product->slug === 'follower')
+                    @if ($certificate = $product->certificate())
+                        <x-certificate-preview :title="$certificate['title']" />
+                        <p class="mt-4 text-center text-sm text-zinc-400">Your personalized certificate arrives by email as soon as your payment clears.</p>
+                    @elseif ($badge = ['founding-donor' => ['gold', 'Founding Donor']][$product->slug] ?? null)
+                        <x-membership-badge :variant="$badge[0]" :label="$badge[1]" class="mx-auto w-full max-w-xs" />
+                    @elseif ($product->slug === 'follower')
                         <x-pebble-art class="mx-auto w-full max-w-md" />
                     @else
                         <x-logo-mark large class="mx-auto w-full max-w-sm" />

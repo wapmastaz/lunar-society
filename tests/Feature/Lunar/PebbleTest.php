@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\Registry;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Database\Seeders\ProductSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -31,34 +32,55 @@ class PebbleTest extends TestCase
     public function test_offerings_are_listed_apart_from_founders_and_hide_at_zero(): void
     {
         Product::create(['slug' => 'follower', 'name' => 'Follower', 'price_cents' => 4900, 'active' => true]);
-        config(['lunar.offerings.moon-dust-sample' => 0]);
+        Product::create(['slug' => 'booster', 'name' => 'Booster', 'price_cents' => 2500, 'active' => true]);
         $this->seed(ProductSeeder::class);
 
         $this->assertFalse(Product::firstWhere('slug', 'follower')->active);
-        $this->assertFalse(Product::firstWhere('slug', 'moon-dust-sample')->active);
-        $this->get('/souvenirs/moon-dust-sample')->assertNotFound();
+        $this->assertFalse(Product::firstWhere('slug', 'booster')->active);
+        $this->assertFalse(Product::firstWhere('slug', 'moon-dust-sample')->active, 'Moon Dust is hidden by default');
+        $this->get('/membership/moon-dust-sample')->assertNotFound();
 
         $this->get('/')
-            ->assertSee('We Need a Little Help from Our Friends')
+            ->assertSee('Something Bigger')
             ->assertSee('separate from Registered Founder memberships')
-            ->assertSee('Booster')
-            ->assertSee('$25')
-            ->assertSee('Supporter')
+            ->assertSee('Become a Founding Donor')
+            ->assertSee('$20')
+            ->assertSee('Become a Supporter')
             ->assertSee('$49')
-            ->assertSee('New Lunar Society Member')
+            ->assertSee('Become a Member')
             ->assertSee('$79')
+            ->assertDontSee('Booster')
+            ->assertDontSee('Moon Dust Specimen')
             ->assertDontSee('Follower')
             ->assertSee('Alpha Founder')
             ->assertSee('MJ Schultz, aka Mr SuperTrump, occupies positions #001 to #005')
             ->assertSee('Holiday Gift Delivery Notice');
     }
 
-    public function test_only_the_99_specimen_and_up_carry_the_fee(): void
+    public function test_membership_page_shows_the_three_options_and_old_urls_redirect(): void
     {
         $this->seed(ProductSeeder::class);
 
+        $this->get('/membership')
+            ->assertOk()
+            ->assertSee('Be Part of')
+            ->assertSee('Support our mission for Galactic Peace and No Wars in Space')
+            ->assertSeeInOrder(['Founding Donor', '$20', 'published after December 31st', 'Become a Founding Donor', 'Supporter', '$49', 'personalized gold e-certificate', 'Become a Supporter', 'New Member', '$79', 'Become a Member'])
+            ->assertSee('Founding Supporter')
+            ->assertDontSee('+ $15');
+
+        $this->get('/souvenirs')->assertRedirect('/membership')->assertStatus(301);
+        $this->get('/souvenirs/supporter')->assertRedirect('/membership/supporter')->assertStatus(301);
+        $this->get('/')->assertSee('href="'.route('souvenirs').'"', false);
+    }
+
+    public function test_only_items_that_ship_carry_the_fee(): void
+    {
+        config(['lunar.offerings.moon-dust-sample' => 99]);
+        $this->seed(ProductSeeder::class);
+
         // [PayPal amount, fee]
-        foreach (['booster' => [2500, 0], 'supporter' => [4900, 0], 'member' => [7900, 0], 'moon-dust-sample' => [11400, 1500]] as $slug => [$amount, $fee]) {
+        foreach (['founding-donor' => [2000, 0], 'supporter' => [4900, 0], 'member' => [7900, 0], 'moon-dust-sample' => [11400, 1500]] as $slug => [$amount, $fee]) {
             $product = Product::firstWhere('slug', $slug);
 
             Livewire::test('pages::souvenir-checkout', ['product' => $product])
@@ -73,10 +95,10 @@ class PebbleTest extends TestCase
             $this->assertSame($product->listing ? 'Jane Patriot' : null, $order->list_name, $slug);
         }
 
-        $this->get('/souvenirs/booster')->assertSee('Booster list')->assertSee('December 20')->assertDontSee('+ $15');
-        $this->get('/souvenirs/supporter')->assertSee('Supporters list')->assertDontSee('+ $15');
-        $this->get('/souvenirs/member')->assertSee('welcome e-card')->assertSee('New Members list')->assertDontSee('+ $15');
-        $this->get('/souvenirs/moon-dust-sample')
+        $this->get('/membership/founding-donor')->assertSee('Founding Donor list')->assertSee('December 31st')->assertDontSee('+ $15');
+        $this->get('/membership/supporter')->assertSee('Supporters list')->assertSee('Founding Supporter')->assertDontSee('+ $15');
+        $this->get('/membership/member')->assertSee('membership certificate')->assertSee('New Members list')->assertDontSee('+ $15');
+        $this->get('/membership/moon-dust-sample')
             ->assertSee('lunar meteorite dust')
             ->assertSee('certificate of authenticity')
             ->assertSee('not on the Founders Plaque')
@@ -95,11 +117,11 @@ class PebbleTest extends TestCase
             ->assertHasErrors(['list_name' => 'required']);
     }
 
-    public function test_lists_show_paid_names_and_boosters_only_from_december_20(): void
+    public function test_lists_show_paid_names_and_founding_donors_only_after_december_31(): void
     {
         $this->seed(ProductSeeder::class);
 
-        foreach (['booster' => 'Bob Booster', 'supporter' => 'Sam Supporter', 'member' => 'Mia Member'] as $slug => $name) {
+        foreach (['founding-donor' => 'Bob Donor', 'supporter' => 'Sam Supporter', 'member' => 'Mia Member'] as $slug => $name) {
             Order::create([
                 'product_id' => Product::firstWhere('slug', $slug)->id,
                 'status' => OrderStatus::Paid,
@@ -110,21 +132,23 @@ class PebbleTest extends TestCase
             ]);
         }
 
-        $this->travelTo('2026-12-19 12:00', fn () => $this->get('/supporters')
+        $this->travelTo('2026-12-31 12:00', fn () => $this->get('/supporters')
             ->assertOk()
+            ->assertSee('Founding Donors')
             ->assertSee('New Members')
             ->assertSee('Mia M.')
             ->assertSee('Sam S.')
-            ->assertDontSee('Bob B.')
-            ->assertSee('The Booster list will be published here on December 20, 2026.'));
+            ->assertDontSee('Bob D.')
+            ->assertSee('The Founding Donor list will be published here after December 31st.'));
 
-        $this->travelTo('2026-12-20 12:00', fn () => $this->get('/supporters')->assertSee('Bob B.'));
+        $this->travelTo('2027-01-01 12:00', fn () => $this->get('/supporters')->assertSee('Bob D.'));
     }
 
     public function test_specimen_is_paid_in_full_by_paypal_and_ships(): void
     {
         Mail::fake();
         Queue::fake();
+        config(['lunar.offerings.moon-dust-sample' => 99]);
         $this->seed(ProductSeeder::class);
         $this->fakePayPal('114.00');
 
@@ -149,7 +173,7 @@ class PebbleTest extends TestCase
         Mail::assertQueued(SaleNotification::class, fn ($mail) => str_starts_with($mail->envelope()->subject, 'New payment: Moon Dust Specimen, $114.00'));
     }
 
-    public function test_new_member_gets_the_welcome_e_card(): void
+    public function test_new_member_gets_the_welcome_email_and_certificate(): void
     {
         $this->seed(ProductSeeder::class);
 
@@ -157,20 +181,49 @@ class PebbleTest extends TestCase
         $order->setRelation('product', Product::firstWhere('slug', 'member'));
 
         $mail = new OrderConfirmation($order);
-        $this->assertSame('Your welcome e-card: you are a New Lunar Society Member!', $mail->envelope()->subject);
-        $mail->assertSeeInHtml('You are now a New Lunar Society Member.');
-        $mail->assertSeeInHtml('your special member offers will follow by email');
+        $this->assertSame('Welcome New Member! Your Lunar Society Network certificate', $mail->envelope()->subject);
+        $mail->assertSeeInHtml('Welcome New Member!');
+        $mail->assertSeeInHtml('Members certificate (attached to this email)');
+        $mail->assertSeeInHtml('Space Jewelry Collection is coming soon');
         $mail->assertSeeInHtml('nothing is shipped');
+        $this->assertCount(1, $mail->attachments());
+        $this->assertSame('Lunar-Society-New-Member-Certificate.pdf', $mail->attachments()[0]->as);
 
-        config(['lunar.member_offers' => ['10% off the Moon Dust Specimen']]);
-        (new OrderConfirmation($order))->assertSeeInHtml('10% off the Moon Dust Specimen');
+        config(['lunar.jewelry_url' => 'https://example.test/jewelry']);
+        (new OrderConfirmation($order))->assertSeeInHtml('https://example.test/jewelry')->assertDontSeeInHtml('coming soon');
+    }
+
+    public function test_supporter_gets_a_gold_certificate_and_founding_donor_a_simple_thank_you(): void
+    {
+        $this->seed(ProductSeeder::class);
+
+        $supporter = new Order(['amount_cents' => 4900, 'payer_first_name' => 'Sam', 'list_name' => 'Sam Supporter']);
+        $supporter->setRelation('product', Product::firstWhere('slug', 'supporter'));
+        $mail = new OrderConfirmation($supporter);
+        $this->assertSame('Thank you! Your Founding Supporter certificate', $mail->envelope()->subject);
+        $mail->assertSeeInText('**Founding Supporter** certificate is attached to this email');
+        $this->assertCount(1, $mail->attachments());
+        $this->assertSame('Lunar-Society-Founding-Supporter-Certificate.pdf', $mail->attachments()[0]->as);
+
+        $pdf = Pdf::loadView('pdf.member-certificate', ['order' => $supporter, 'certificate' => $supporter->product->certificate()])->output();
+        $this->assertStringStartsWith('%PDF', $pdf);
+
+        $donor = new Order(['amount_cents' => 2000, 'payer_first_name' => 'Bob', 'list_name' => 'Bob Donor']);
+        $donor->setRelation('product', Product::firstWhere('slug', 'founding-donor'));
+        $mail = new OrderConfirmation($donor);
+        $this->assertSame('Thank you, Founding Donor!', $mail->envelope()->subject);
+        $mail->assertSeeInHtml('Thank you, Founding Donor!');
+        $mail->assertSeeInHtml('Space Jewelry Collection');
+        $mail->assertSeeInHtml('published on our site after December 31st');
+        $mail->assertDontSeeInHtml('certificate');
+        $this->assertSame([], $mail->attachments());
     }
 
     public function test_admin_counts_and_filters_orders_by_class(): void
     {
         $this->seed(ProductSeeder::class);
 
-        foreach (['booster' => 'Bob Booster', 'booster ' => 'Bea Booster', 'member' => 'Mia Member'] as $slug => $name) {
+        foreach (['founding-donor' => 'Bob Donor', 'founding-donor ' => 'Bea Donor', 'member' => 'Mia Member'] as $slug => $name) {
             Order::create([
                 'product_id' => Product::firstWhere('slug', trim($slug))->id,
                 'status' => OrderStatus::Paid,
@@ -184,10 +237,10 @@ class PebbleTest extends TestCase
         $this->actingAs(User::factory()->create());
 
         Livewire::test('pages::admin.orders')
-            ->assertSeeInOrder(['Booster', '2', 'New Lunar Society Member', '1'])
-            ->set('tier', 'product:booster')
-            ->assertSee('Bob Booster')
-            ->assertSee('Bea Booster')
+            ->assertSeeInOrder(['Founding Donor', '2', 'New Member', '1'])
+            ->set('tier', 'product:founding-donor')
+            ->assertSee('Bob Donor')
+            ->assertSee('Bea Donor')
             ->assertDontSee('Mia Member');
     }
 

@@ -9,8 +9,10 @@ use Illuminate\Support\Facades\Route;
 Route::livewire('/', 'pages::home')->name('home');
 Route::livewire('claim/{tier?}', 'pages::claim')->name('claim');
 Route::livewire('founders', 'pages::founders')->name('founders');
-Route::livewire('souvenirs', 'pages::souvenirs')->name('souvenirs');
-Route::livewire('souvenirs/{product}', 'pages::souvenir-checkout')->name('souvenirs.show');
+Route::livewire('membership', 'pages::souvenirs')->name('souvenirs');
+Route::livewire('membership/{product}', 'pages::souvenir-checkout')->name('souvenirs.show');
+Route::permanentRedirect('souvenirs', 'membership');
+Route::get('souvenirs/{product}', fn (string $product) => redirect('membership/'.rawurlencode($product), 301));
 Route::livewire('orders/{order}', 'pages::order-status')->name('orders.show');
 
 Route::view('charter', 'site.charter')->name('charter');
