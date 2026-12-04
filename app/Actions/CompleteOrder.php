@@ -63,7 +63,9 @@ class CompleteOrder
                 'stripe_payment_intent_id' => self::id(Arr::get($session, 'payment_intent')),
                 'payer_first_name' => $first,
                 'payer_last_name' => $last,
-                'shipping' => self::shipping(Arr::get($session, 'shipping_details')),
+                // Pinned API calls carry shipping_details; webhooks on newer API versions
+                // (2025-03-31 onward) carry it under collected_information.
+                'shipping' => self::shipping(Arr::get($session, 'shipping_details') ?? Arr::get($session, 'collected_information.shipping_details')),
                 'paid_at' => now(),
                 'locks_at' => $order->isFounder() ? now()->addHours((int) config('lunar.name_lock_hours')) : null,
                 'hold_expires_at' => null,

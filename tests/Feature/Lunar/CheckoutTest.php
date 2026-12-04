@@ -7,8 +7,10 @@ use App\Jobs\SubscribeToBeehiiv;
 use App\Mail\OrderConfirmation;
 use App\Mail\SaleNotification;
 use App\Models\Order;
+use App\Models\Product;
 use App\Services\Registry;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Database\Seeders\ProductSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -335,6 +337,29 @@ class CheckoutTest extends TestCase
         $this->assertSame('cs_test_1', $order->stripe_session_id);
         $this->assertSame(51, $order->slot_number);
         Mail::assertQueued(OrderConfirmation::class, 1);
+    }
+
+    public function test_webhook_on_a_newer_api_version_still_records_the_shipping_address(): void
+    {
+        config(['services.stripe.webhook_secret' => 'whsec_test', 'lunar.offerings.moon-dust-sample' => 99]);
+        $this->seed(ProductSeeder::class);
+        $order = app(Registry::class)->reserveSouvenir(Product::firstWhere('slug', 'moon-dust-sample'), ['email' => 'dust@example.test']);
+
+        $session = $this->stripeSession($order->uuid, $order->amount_cents, extra: [
+            'shipping_details' => null,
+            'collected_information' => ['shipping_details' => [
+                'name' => 'Dusty Rhodes',
+                'address' => ['line1' => '1 Main St', 'line2' => null, 'city' => 'Boca Raton', 'state' => 'FL', 'postal_code' => '33445', 'country' => 'US'],
+            ]],
+        ]);
+        unset($session['shipping_details']);
+
+        $this->postStripeEvent('checkout.session.completed', $session)->assertOk();
+
+        $order->refresh();
+        $this->assertTrue($order->isPaid());
+        $this->assertSame('Boca Raton', $order->shipping['address']['admin_area_2']);
+        $this->assertSame('Dusty Rhodes', $order->shipping['name']['full_name']);
     }
 
     public function test_full_stripe_refund_releases_the_slot_but_partial_does_not(): void
