@@ -514,8 +514,8 @@ new #[Layout('layouts::site')] #[Title('Registration and Enrollment')] class ext
             <a href="{{ route('souvenirs') }}" class="group mt-4 flex items-center gap-4 rounded-xl border border-gold/30 bg-gold/5 p-4 text-sm transition hover:border-gold/60">
                 <x-pebble-art class="size-14 shrink-0" />
                 <span class="min-w-0 flex-1 text-zinc-200">
-                    <span class="block font-medium text-white">Also available: Founding Donor, Supporter and New Member</span>
-                    Get your name on our lists, with a gold e-certificate for Supporters and New Members. No Founder slot.
+                    <span class="block font-medium text-white">Also available: Founding Donor, Contributor and Membership</span>
+                    Get your name on our lists, with a gold e-certificate for Contributors and Members. No Founder slot.
                 </span>
                 <flux:icon.arrow-right variant="micro" class="size-5 shrink-0 text-gold transition group-hover:translate-x-1" />
             </a>

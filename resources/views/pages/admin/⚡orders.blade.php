@@ -193,7 +193,12 @@ new #[Title('Orders')] class extends Component {
                             <flux:badge size="sm" :color="$order->isLocked() ? 'zinc' : 'green'" class="ms-1">{{ $order->isLocked() ? 'locked' : 'editable' }}</flux:badge>
                         @endif
                     </flux:table.cell>
-                    <flux:table.cell>{{ $order->classLabel() }}</flux:table.cell>
+                    <flux:table.cell>
+                        {{ $order->classLabel() }}
+                        @if ($order->purchase_note)
+                            <span class="block max-w-xs truncate text-xs text-zinc-500" title="{{ $order->purchase_note }}">{{ $order->purchase_note }}</span>
+                        @endif
+                    </flux:table.cell>
                     <flux:table.cell>
                         <span class="block font-medium">{{ $order->buyer_name ?? '·' }}</span>
                         <span class="block text-xs text-zinc-500">{{ $order->email }}@if ($order->phone) · {{ $order->phone }}@endif</span>

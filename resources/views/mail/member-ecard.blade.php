@@ -21,7 +21,25 @@ Thank you for your support of {{ config('lunar.brand') }}. You have joined a fel
 
 - A personalized Lunar Society Network Members certificate (attached to this email)
 - This welcome message
-- Other special Lunar Society Network collectibles from our Space Jewelry Collection
+@foreach (config('lunar.member_benefits') as $benefit)
+- {{ $benefit }}
+@endforeach
+
+@if ($order->product->slug === 'holiday-member')
+<x-mail::panel>
+Your December Holiday Membership includes all member benefits through December 31, 2026. In January 2027 you can renew for only **${{ config('lunar.holiday_offer.renewal_price') }}** instead of $79. We'll email you how.
+</x-mail::panel>
+@elseif ($order->product->ships)
+## Your Special Lunar Package
+
+Your vial of lunar meteorite dust and its certificate of authenticity will be mailed to the address you gave at checkout. The {{ \App\Services\Registry::processingFeeLabel() }} fee covers {{ config('lunar.fee_note') }}.
+
+<x-mail::panel>
+**Holiday Gift Delivery Notice:** {{ config('lunar.delivery_notice') }}
+</x-mail::panel>
+@endif
+
+**Luna Bucks:** {{ config('lunar.luna_bucks') }}
 
 @include('mail.partials.jewelry')
 
@@ -33,7 +51,7 @@ Thank you for your support of {{ config('lunar.brand') }}. You have joined a fel
 Read our Founders Charter
 </x-mail::button>
 
-Your membership ({{ $order->amountLabel() }}) is separate from Registered Founder memberships: nothing is shipped, and it does not include a slot on the Founders Plaque. The Lunar Society Network is a for-profit organization, so contributions are not tax-deductible.
+Your membership ({{ $order->amountLabel() }}) is separate from Registered Founder memberships{{ $order->product->ships ? '' : ': nothing is shipped, and it' }}{{ $order->product->ships ? ' and' : '' }} does not include a slot on the Founders Plaque. The Lunar Society Network is a for-profit organization, so contributions are not tax-deductible.
 
 Questions? Just reply to this email.
 

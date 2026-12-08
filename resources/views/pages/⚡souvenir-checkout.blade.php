@@ -5,11 +5,13 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Services\Registry;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Session;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 new #[Layout('layouts::site')] #[Title('Souvenir checkout')] class extends Component {
@@ -28,14 +30,24 @@ new #[Layout('layouts::site')] #[Title('Souvenir checkout')] class extends Compo
     #[Session(key: 'souvenir.marketing_opt_in')]
     public bool $marketing_opt_in = false;
 
+    // Miscellaneous purchase only: what it is and the amount quoted.
+    #[Url]
+    public string $category = '';
+    public string $note = '';
+    public string $amount = '';
+
     #[Locked]
     #[Session(key: 'souvenir.order')]
     public ?string $orderUuid = null;
 
     public function mount(Product $product): void
     {
-        abort_unless($product->active, 404);
+        abort_unless($product->isAvailable(), 404);
         $this->product = $product;
+
+        if (! array_key_exists($this->category, (array) config('lunar.misc_categories'))) {
+            $this->category = '';
+        }
 
         $order = $this->order;
 
@@ -64,9 +76,17 @@ new #[Layout('layouts::site')] #[Title('Souvenir checkout')] class extends Compo
             'email' => ['required', 'email:rfc', 'max:255'],
             'list_name' => $this->product->listing ? ['required', 'string', 'max:'.config('lunar.name_max_length')] : ['nullable'],
             'consent_terms' => ['accepted'],
+            ...($this->product->isMisc() ? [
+                'category' => ['required', Rule::in(array_keys((array) config('lunar.misc_categories')))],
+                'note' => ['required', 'string', 'max:500'],
+                'amount' => ['required', 'numeric', 'decimal:0,2', 'min:'.config('lunar.misc_min'), 'max:'.config('lunar.misc_max')],
+            ] : []),
         ], [
             'list_name.required' => 'Please enter the name to show on the list.',
             'consent_terms.accepted' => 'Please agree to the Terms and the independence disclaimer.',
+            'category.required' => 'Please choose what you are buying.',
+            'note.required' => 'Please describe what you are paying for.',
+            'amount.required' => 'Please enter the amount you were quoted.',
         ]);
 
         $key = 'reserve:'.request()->ip();
@@ -78,6 +98,19 @@ new #[Layout('layouts::site')] #[Title('Souvenir checkout')] class extends Compo
         }
 
         RateLimiter::hit($key, 600);
+
+        if ($this->product->isMisc()) {
+            $this->orderUuid = $registry->reserveMisc($this->product, [
+                'email' => $this->email,
+                'category' => $this->category,
+                'note' => trim($this->note),
+                'amount_cents' => (int) round((float) $this->amount * 100),
+                'marketing_opt_in' => $this->marketing_opt_in,
+                'ip_address' => request()->ip(),
+            ])->uuid;
+
+            return;
+        }
 
         $this->orderUuid = $registry->reserveSouvenir($this->product, [
             'email' => $this->email,
@@ -117,13 +150,17 @@ new #[Layout('layouts::site')] #[Title('Souvenir checkout')] class extends Compo
         <div class="animate-rise" style="--reveal-delay: 120ms">
             <p class="eyebrow">{{ $product->tagline ?? 'Lunar Society Network collectible' }}</p>
             <h1 class="mt-4 font-display text-5xl leading-[1.02] text-white sm:text-6xl">{{ $product->name }}</h1>
-            <p class="mt-4 font-display text-4xl text-white">{{ $product->priceLabel() }}@if ($product->ships) <span class="font-sans text-base text-zinc-400">+ {{ \App\Services\Registry::processingFeeLabel() }}</span>@endif</p>
-            @if ($product->ships)
+            @if ($product->isMisc())
+                <p class="mt-4 text-lg text-zinc-300">Pay the price you were quoted, by card through Stripe.</p>
+            @else
+                <p class="mt-4 font-display text-4xl text-white">{{ $product->priceLabel() }}@if (\App\Services\Registry::feeFor($product) > 0) <span class="font-sans text-base text-zinc-400">+ {{ \App\Services\Registry::processingFeeLabel() }}</span>@endif</p>
+            @endif
+            @if (\App\Services\Registry::feeFor($product) > 0)
                 <p class="mt-1 text-sm text-zinc-400">The {{ \App\Services\Registry::feeExplained() }}.</p>
             @endif
             @if ($product->barter)
                 <p class="mt-3 rounded-lg border border-gold/30 bg-gold/5 p-3 text-sm text-zinc-200">
-                    <span class="font-semibold text-gold">Two-step payment — total {{ '$'.number_format(($product->price_cents + \App\Services\Registry::processingFeeCents()) / 100) }}:</span>
+                    <span class="font-semibold text-gold">Two-step payment — total {{ '$'.number_format(($product->currentPriceCents() + \App\Services\Registry::processingFeeCents()) / 100) }}:</span>
                     the {{ $product->priceLabel() }} is paid through Barter Sales (outside this site), then the {{ \App\Services\Registry::processingFeeLabel() }} ({{ config('lunar.fee_note') }}) is collected separately here by card.
                 </p>
             @endif
@@ -144,11 +181,15 @@ new #[Layout('layouts::site')] #[Title('Souvenir checkout')] class extends Compo
                 </ul>
             @endif
 
+            @if (! $product->isMisc())
             <p class="mt-6 text-sm text-zinc-400">
                 Separate from Registered Founder memberships: this does not include a Founder slot or a name on the Founders Plaque.
                 <a href="{{ route('claim') }}" class="text-gold underline underline-offset-2">Become a Founder</a>.
             </p>
-            @if ($product->ships)
+            @endif
+            @if ($product->isMisc())
+                <p class="mt-6 text-sm text-zinc-400">We'll confirm the details and delivery with you by email. Stripe asks for a shipping address in case your purchase ships.</p>
+            @elseif ($product->ships)
                 <p class="mt-3 rounded-lg border border-gold/30 bg-gold/5 p-3 text-sm text-zinc-200">
                     <span class="font-semibold text-gold">Holiday Gift Delivery Notice:</span> {{ config('lunar.delivery_notice') }}
                     It ships to the address you give at checkout.
@@ -160,6 +201,16 @@ new #[Layout('layouts::site')] #[Title('Souvenir checkout')] class extends Compo
             <div class="panel mt-8 p-6">
                 @if (! $this->order)
                     <form wire:submit="start" class="space-y-6" novalidate>
+                        @if ($product->isMisc())
+                            <flux:select wire:model="category" label="What are you buying?" placeholder="Choose one" required>
+                                @foreach (config('lunar.misc_categories') as $key => $label)
+                                    <flux:select.option value="{{ $key }}">{{ $label }}</flux:select.option>
+                                @endforeach
+                            </flux:select>
+                            <flux:textarea wire:model="note" label="Details" description="The item, lot or quote you are paying for." rows="3" maxlength="500" required />
+                            <flux:input wire:model="amount" type="number" inputmode="decimal" step="0.01" min="{{ config('lunar.misc_min') }}" max="{{ config('lunar.misc_max') }}" label="Amount (USD)" description="The price you were quoted, in dollars." icon="currency-dollar" required />
+                        @endif
+
                         <flux:input wire:model="email" type="email" label="Email address" description="{{ $product->ships ? 'Your receipt and shipping updates are sent here.' : 'Your receipt is sent here.' }}" autocomplete="email" required />
 
                         @if ($product->listTitle())

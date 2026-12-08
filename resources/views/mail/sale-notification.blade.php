@@ -8,6 +8,10 @@ A payment just came in and has been sorted into its class automatically. The buy
 @if ($order->product?->barter)
 - **Barter Sales:** {{ $order->product->priceLabel() }} still to be collected through Barter Sales
 @endif
+@if ($order->purchase_category)
+- **Purchase:** {{ $order->categoryLabel() }}
+- **Details:** {{ $order->purchase_note }}
+@endif
 @if ($order->plaque_name)
 - **Name for the plaque:** {{ $order->plaque_name }}
 @endif

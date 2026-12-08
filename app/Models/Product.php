@@ -6,7 +6,6 @@ use App\Services\Registry;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
 
 /**
  * @property int $id
@@ -28,7 +27,7 @@ class Product extends Model
     public const LISTS = [
         'boosters' => 'Founding Donor list', // key kept from the Booster days, so earlier Boosters stay listed
         'followers' => 'Followers list', // retired offering, kept for past orders
-        'supporters' => 'Supporters list',
+        'supporters' => 'Contributors list', // key kept from the Supporter days
         'members' => 'New Members list',
     ];
 
@@ -52,9 +51,61 @@ class Product extends Model
         return 'slug';
     }
 
+    /** Offerings that make the buyer a member (welcome e-card and Members certificate). */
+    public const MEMBERSHIPS = ['member', 'holiday-member', 'special-lunar-package'];
+
+    /**
+     * Today's price. The 2027 Membership fee follows the quarter you join in.
+     */
+    public function currentPriceCents(): int
+    {
+        if ($this->slug !== 'member') {
+            return $this->price_cents;
+        }
+
+        $today = now('America/New_York')->toDateString();
+        $price = null;
+
+        foreach ((array) config('lunar.member_price_schedule') as $from => $dollars) {
+            if ($today >= $from) {
+                $price = (int) round($dollars * 100);
+            }
+        }
+
+        return $price ?? $this->price_cents;
+    }
+
     public function priceLabel(): string
     {
-        return '$'.number_format($this->price_cents / 100);
+        return '$'.number_format($this->currentPriceCents() / 100);
+    }
+
+    public function isMembership(): bool
+    {
+        return in_array($this->slug, self::MEMBERSHIPS, true);
+    }
+
+    /** The pay-any-amount form for moon lots, jewelry, specimens and other products. */
+    public function isMisc(): bool
+    {
+        return $this->slug === 'misc';
+    }
+
+    /**
+     * On sale right now. The December holiday membership ends with the offer.
+     */
+    public function isAvailable(): bool
+    {
+        if (! $this->active) {
+            return false;
+        }
+
+        return $this->slug !== 'holiday-member' || self::holidayOfferOpen();
+    }
+
+    public static function holidayOfferOpen(): bool
+    {
+        return now('America/New_York')->toDateString() <= config('lunar.holiday_offer.until');
     }
 
     /**
@@ -71,11 +122,15 @@ class Product extends Model
     }
 
     /**
-     * Button text: "Become a Founding Donor", "Become a Member", or "Order now" for an item that ships.
+     * Button text: "Become a Founding Donor", "Join Now" for a membership, or "Order now" for an item that ships.
      */
     public function ctaLabel(): string
     {
-        return $this->ships ? 'Order now' : 'Become a '.Str::after($this->name, 'New ');
+        return match (true) {
+            $this->slug === 'member', $this->slug === 'holiday-member' => 'Join Now',
+            $this->ships => 'Order now',
+            default => 'Become a '.$this->name,
+        };
     }
 
     /**
@@ -86,8 +141,8 @@ class Product extends Model
     public function certificate(): ?array
     {
         return match ($this->slug) {
-            'supporter' => ['title' => 'Founding Supporter', 'file' => 'Founding-Supporter'],
-            'member' => ['title' => 'New Member', 'file' => 'New-Member'],
+            'supporter' => ['title' => 'Founding Contributor', 'file' => 'Founding-Contributor'],
+            'member', 'holiday-member', 'special-lunar-package' => ['title' => 'New Member', 'file' => 'New-Member'],
             default => null,
         };
     }

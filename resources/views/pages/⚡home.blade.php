@@ -17,7 +17,8 @@ new #[Layout('layouts::site', ['overlayHeader' => true])] #[Title('Be Part of Hi
     #[Computed]
     public function contributions()
     {
-        return Product::where('active', true)->orderBy('sort')->orderBy('price_cents')->get();
+        return Product::where('active', true)->where('slug', '!=', 'misc')->orderBy('sort')->orderBy('price_cents')->get()
+            ->filter(fn (Product $p) => $p->isAvailable())->values();
     }
 }; ?>
 
@@ -302,7 +303,7 @@ new #[Layout('layouts::site', ['overlayHeader' => true])] #[Title('Be Part of Hi
                 <h2 id="contribute-heading" class="mt-4 font-display text-5xl text-white">Be Part of <span class="text-gold">Something Bigger</span></h2>
                 <p class="mx-auto mt-4 max-w-xl text-zinc-300"><span class="font-semibold text-white">Important:</span> these are separate from Registered Founder memberships and don't include a slot on the Founders Plaque.</p>
             </div>
-            <div @class(['mt-12 grid gap-6 sm:grid-cols-2', 'lg:grid-cols-3' => $this->contributions->count() === 3, 'lg:grid-cols-4' => $this->contributions->count() !== 3])>
+            <div @class(['mt-12 grid gap-6 sm:grid-cols-2', 'lg:grid-cols-4' => $this->contributions->count() === 4, 'lg:grid-cols-3' => $this->contributions->count() !== 4])>
                 @foreach ($this->contributions as $product)
                     <div class="flex" data-reveal style="--reveal-delay: {{ $loop->index * 120 }}ms">
                         <article class="panel hover-lift flex w-full flex-col p-6">
@@ -311,10 +312,10 @@ new #[Layout('layouts::site', ['overlayHeader' => true])] #[Title('Be Part of Hi
                                 <a href="{{ route('souvenirs.show', $product) }}" class="transition hover:text-gold">{{ $product->name }}</a>
                             </h3>
 
-                            @if ($product->barter || $product->ships)
+                            @if ($product->barter || \App\Services\Registry::feeFor($product) > 0)
                                 {{-- Total with breakdown in parens --}}
                                 <p class="mt-2 flex items-baseline gap-2 font-display text-4xl text-white">
-                                    ${{ number_format(($product->price_cents + \App\Services\Registry::processingFeeCents()) / 100) }}
+                                    ${{ number_format(($product->currentPriceCents() + \App\Services\Registry::processingFeeCents()) / 100) }}
                                     <span class="font-sans text-base font-normal text-zinc-400">({{ $product->priceLabel() }} + {{ \App\Services\Registry::processingFeeLabel() }})</span>
                                 </p>
                             @else
@@ -343,6 +344,9 @@ new #[Layout('layouts::site', ['overlayHeader' => true])] #[Title('Be Part of Hi
                         </article>
                     </div>
                 @endforeach
+            </div>
+            <div class="mt-8 text-center">
+                <flux:button href="{{ route('souvenirs') }}" variant="ghost" icon:trailing="arrow-right">All options, 2027 fees, Luna Bucks and the shop</flux:button>
             </div>
             <p class="mt-6 text-center text-sm text-zinc-400">Paid securely by card through Stripe. Items that ship add {{ \App\Services\Registry::feeExplained() }}. The Lunar Society Network is a for-profit organization, so contributions are not tax-deductible. <a href="{{ route('supporters') }}" class="text-gold underline underline-offset-2">See the lists</a>.</p>
         </section>

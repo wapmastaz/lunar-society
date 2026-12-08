@@ -74,15 +74,53 @@ return [
     // Only items that ship carry the $15 fee.
     'offerings' => [
         'founding-donor' => env('LUNAR_FOUNDING_DONOR_PRICE', 20), // name on the Founding Donor list
-        'supporter' => env('LUNAR_SUPPORTER_PRICE', 49), // Supporters list + gold e-certificate
-        'member' => env('LUNAR_MEMBER_PRICE', 79), // New Member welcome email + certificate
-        'moon-dust-sample' => env('LUNAR_MOON_DUST_PRICE', 0), // hidden for now; 99 brings it back
+        'supporter' => env('LUNAR_SUPPORTER_PRICE', 49), // Contributor: Contributors list + gold e-certificate
+        'member' => env('LUNAR_MEMBER_PRICE', 79), // 2027 Membership; follows member_price_schedule from 2027
+        'holiday-member' => env('LUNAR_HOLIDAY_MEMBER_PRICE', 19), // December 2026 only, see holiday_offer
+        'special-lunar-package' => env('LUNAR_SPECIAL_PACKAGE_PRICE', 99), // moon dust vial + membership, ships (+ fee)
+        'moon-dust-sample' => env('LUNAR_MOON_DUST_PRICE', 0), // replaced by the Special Lunar Package
+        'misc' => 1, // pay-any-amount form; the buyer enters the price Dan quoted
     ],
+
+    // 2027 Membership fee by the quarter you join in (dollars, Eastern time).
+    // Before the first date the Membership offering price above applies.
+    'member_price_schedule' => [
+        '2027-01-01' => 79,
+        '2027-04-01' => 59,
+        '2027-07-01' => 39,
+        '2027-10-01' => 19,
+    ],
+
+    // December holiday membership: on sale through this date (Eastern), renewable in January for less.
+    'holiday_offer' => [
+        'until' => '2026-12-31',
+        'renewal_price' => 49,
+    ],
+
+    'member_benefits' => [
+        'Receive periodic newsletters and updates.',
+        'Enjoy savings on the upcoming Out of This World Designer Space Jewelry Collection.',
+        'Access free games for current members.',
+        'Get opportunities to win exciting prizes.',
+        'Become part of The Lunar Society community.',
+    ],
+
+    'luna_bucks' => 'Luna Bucks can be used throughout The Lunar Society for special events and other member benefits. Full details will be provided to all members and emailed in early 2027.',
+
+    // Miscellaneous purchases: the buyer picks a category, says what it is for and pays the quoted amount.
+    'misc_categories' => [
+        'jewelry' => 'Out of This World Designer Space Jewelry',
+        'specimen' => 'Space specimen',
+        'moon-lot' => 'Moon lot / property',
+        'other' => 'Other Lunar Society product',
+    ],
+    'misc_min' => 1,
+    'misc_max' => 10000,
 
     // The Space Jewelry Collection. Empty: emails say it is coming soon.
     'jewelry_url' => env('LUNAR_JEWELRY_URL'),
 
-    // Signs the Founding Supporter and New Member e-certificates.
+    // Signs the Founding Contributor and New Member e-certificates.
     'certificate_signatory' => ['name' => 'Mitchell J Schultz', 'title' => 'Executive Director'],
 
     // Image for an offering page without its own photo. Path under public/.

@@ -46,11 +46,12 @@ class Registry
     }
 
     /**
-     * Contributions that ship carry the processing fee; the others don't.
+     * Contributions that ship carry the processing fee; the others don't. A misc
+     * purchase is paid at the price quoted, with nothing added.
      */
     public static function feeFor(Product $product): int
     {
-        return $product->ships ? self::processingFeeCents() : 0;
+        return $product->ships && ! $product->isMisc() ? self::processingFeeCents() : 0;
     }
 
     public static function processingFeeLabel(): string
@@ -126,11 +127,34 @@ class Registry
         return Order::create([
             'product_id' => $product->id,
             'status' => OrderStatus::Pending,
-            'amount_cents' => ($product->barter ? 0 : $product->price_cents) + self::feeFor($product),
+            'amount_cents' => ($product->barter ? 0 : $product->currentPriceCents()) + self::feeFor($product),
             'processing_fee_cents' => self::feeFor($product),
             'email' => $data['email'],
             'list_name' => $product->listing ? ($data['list_name'] ?? null) : null,
             'show_full_name' => $data['show_full_name'] ?? false,
+            'marketing_opt_in' => $data['marketing_opt_in'] ?? false,
+            'consent_text' => config('lunar.consent_terms'),
+            'consented_at' => now(),
+            'hold_expires_at' => now()->addMinutes((int) config('lunar.hold_minutes')),
+            'ip_address' => $data['ip_address'] ?? null,
+        ]);
+    }
+
+    /**
+     * Create a pending miscellaneous purchase at the amount the buyer was quoted.
+     *
+     * @param  array{email: string, category: string, note: string, amount_cents: int, marketing_opt_in?: bool, ip_address?: string|null}  $data
+     */
+    public function reserveMisc(Product $product, array $data): Order
+    {
+        return Order::create([
+            'product_id' => $product->id,
+            'status' => OrderStatus::Pending,
+            'amount_cents' => $data['amount_cents'],
+            'processing_fee_cents' => 0,
+            'purchase_category' => $data['category'],
+            'purchase_note' => $data['note'],
+            'email' => $data['email'],
             'marketing_opt_in' => $data['marketing_opt_in'] ?? false,
             'consent_text' => config('lunar.consent_terms'),
             'consented_at' => now(),

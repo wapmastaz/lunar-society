@@ -23,8 +23,10 @@ class OrderConfirmation extends Mailable implements ShouldQueue
     {
         $subject = match (true) {
             $this->order->isFounder() => "Welcome to the Frontier, Founder {$this->order->slotLabel()}! Your Lunar Society Network confirmation",
+            $this->order->product?->slug === 'holiday-member' => 'Welcome! Your December Holiday Membership',
             $this->isMemberEcard() => 'Welcome New Member! Your Lunar Society Network certificate',
-            $this->order->product?->slug === 'supporter' => 'Thank you! Your Founding Supporter certificate',
+            $this->order->product?->slug === 'supporter' => 'Thank you! Your Founding Contributor certificate',
+            (bool) $this->order->purchase_category => 'Thank you for your purchase',
             $this->order->product?->slug === 'founding-donor' => 'Thank you, Founding Donor!',
             (bool) $this->order->product?->ships => 'Your order with '.config('lunar.brand').' is confirmed',
             default => 'Thank you for supporting the Lunar Society Network',
@@ -46,11 +48,11 @@ class OrderConfirmation extends Mailable implements ShouldQueue
     }
 
     /**
-     * The $79 New Member gets a welcome email instead of a receipt.
+     * Memberships get a welcome email instead of a receipt.
      */
     protected function isMemberEcard(): bool
     {
-        return $this->order->product?->slug === 'member';
+        return (bool) $this->order->product?->isMembership();
     }
 
     /**

@@ -50,7 +50,7 @@ class Stripe
 
         $name = $order->isFounder()
             ? "{$order->tier->name} slot".($order->couple_addon ? ' + couple/family name' : '')
-            : $order->product->name;
+            : $order->itemLabel();
 
         $currency = strtolower((string) config('services.stripe.currency'));
         $fee = (int) $order->processing_fee_cents;
@@ -58,7 +58,7 @@ class Stripe
         $lines = [];
 
         if ($item > 0) {
-            $lines[] = $this->line($currency, mb_substr(config('lunar.brand').': '.$name, 0, 250), $item);
+            $lines[] = $this->line($currency, mb_substr(config('lunar.brand').': '.$name, 0, 250), $item, $order->purchase_note);
         }
 
         if ($fee > 0) {
@@ -97,14 +97,20 @@ class Stripe
     /**
      * @return array<string, mixed>
      */
-    protected function line(string $currency, string $name, int $cents): array
+    protected function line(string $currency, string $name, int $cents, ?string $description = null): array
     {
+        $product = ['name' => $name];
+
+        if ($description = trim((string) $description)) {
+            $product['description'] = mb_substr($description, 0, 500);
+        }
+
         return [
             'quantity' => 1,
             'price_data' => [
                 'currency' => $currency,
                 'unit_amount' => $cents,
-                'product_data' => ['name' => $name],
+                'product_data' => $product,
             ],
         ];
     }

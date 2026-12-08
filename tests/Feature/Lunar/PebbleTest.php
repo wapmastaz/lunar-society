@@ -13,6 +13,7 @@ use App\Services\Registry;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Database\Seeders\ProductSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -46,9 +47,9 @@ class PebbleTest extends TestCase
             ->assertSee('separate from Registered Founder memberships')
             ->assertSee('Become a Founding Donor')
             ->assertSee('$20')
-            ->assertSee('Become a Supporter')
+            ->assertSee('Become a Contributor')
             ->assertSee('$49')
-            ->assertSee('Become a Member')
+            ->assertSee('Join Now')
             ->assertSee('$79')
             ->assertDontSee('Booster')
             ->assertDontSee('Moon Dust Specimen')
@@ -66,9 +67,16 @@ class PebbleTest extends TestCase
             ->assertOk()
             ->assertSee('Be Part of')
             ->assertSee('Support our mission for Galactic Peace and No Wars in Space')
-            ->assertSeeInOrder(['Founding Donor', '$20', 'published after December 31st', 'Become a Founding Donor', 'Supporter', '$49', 'personalized gold e-certificate', 'Become a Supporter', 'New Member', '$79', 'Become a Member'])
-            ->assertSee('Founding Supporter')
-            ->assertDontSee('+ $15');
+            ->assertSeeInOrder(['Founding Donor', '$20', 'published after December 31st', 'Become a Founding Donor', 'Contributor', '$49', 'contribute to the foundation efforts', 'Become a Contributor', 'Membership', '$79', 'one-year membership for the 2027 calendar year', 'Join Now', 'Special Lunar Package', '$114', '($99 + $15)', 'Beta Founder', '$149', 'Alpha Founder', '$199', 'Miscellaneous Purchases'])
+            ->assertSee('Founding Contributor')
+            ->assertSee(route('claim', 'standard'), false)
+            ->assertSee(route('claim', 'alpha'), false)
+            ->assertSeeInOrder(['2027 Membership Fees', '$79', '$59', '$39', '$19', 'Membership fees are based on the quarter'])
+            ->assertSee('Membership Benefits')
+            ->assertSee('Access free games for current members.')
+            ->assertSee('Luna Bucks can be used throughout The Lunar Society')
+            ->assertSee('Jewelry and Other Products')
+            ->assertSee(route('souvenirs.show', 'misc').'?category=moon-lot', false);
 
         $this->get('/souvenirs')->assertRedirect('/membership')->assertStatus(301);
         $this->get('/souvenirs/supporter')->assertRedirect('/membership/supporter')->assertStatus(301);
@@ -97,8 +105,8 @@ class PebbleTest extends TestCase
         }
 
         $this->get('/membership/founding-donor')->assertSee('Founding Donor list')->assertSee('December 31st')->assertDontSee('+ $15');
-        $this->get('/membership/supporter')->assertSee('Supporters list')->assertSee('Founding Supporter')->assertDontSee('+ $15');
-        $this->get('/membership/member')->assertSee('membership certificate')->assertSee('New Members list')->assertDontSee('+ $15');
+        $this->get('/membership/supporter')->assertSee('Contributors list')->assertSee('Founding Contributor')->assertDontSee('+ $15');
+        $this->get('/membership/member')->assertSee('Members certificate')->assertSee('New Members list')->assertDontSee('+ $15');
         $this->get('/membership/moon-dust-sample')
             ->assertSee('lunar meteorite dust')
             ->assertSee('certificate of authenticity')
@@ -211,10 +219,10 @@ class PebbleTest extends TestCase
         $supporter = new Order(['amount_cents' => 4900, 'payer_first_name' => 'Sam', 'list_name' => 'Sam Supporter']);
         $supporter->setRelation('product', Product::firstWhere('slug', 'supporter'));
         $mail = new OrderConfirmation($supporter);
-        $this->assertSame('Thank you! Your Founding Supporter certificate', $mail->envelope()->subject);
-        $mail->assertSeeInText('**Founding Supporter** certificate is attached to this email');
+        $this->assertSame('Thank you! Your Founding Contributor certificate', $mail->envelope()->subject);
+        $mail->assertSeeInText('**Founding Contributor** certificate is attached to this email');
         $this->assertCount(1, $mail->attachments());
-        $this->assertSame('Lunar-Society-Founding-Supporter-Certificate.pdf', $mail->attachments()[0]->as);
+        $this->assertSame('Lunar-Society-Founding-Contributor-Certificate.pdf', $mail->attachments()[0]->as);
 
         $pdf = Pdf::loadView('pdf.member-certificate', ['order' => $supporter, 'certificate' => $supporter->product->certificate()])->output();
         $this->assertStringStartsWith('%PDF', $pdf);
@@ -248,7 +256,7 @@ class PebbleTest extends TestCase
         $this->actingAs(User::factory()->create());
 
         Livewire::test('pages::admin.orders')
-            ->assertSeeInOrder(['Founding Donor', '2', 'New Member', '1'])
+            ->assertSeeInOrder(['Founding Donor', '2', 'Membership', '1'])
             ->set('tier', 'product:founding-donor')
             ->assertSee('Bob Donor')
             ->assertSee('Bea Donor')
@@ -268,5 +276,117 @@ class PebbleTest extends TestCase
             ->assertSee('aspect-ratio: 1672 / 941', false)
             ->assertSee('id="hero-copy"', false)
             ->assertSee("Artist's concept", false);
+    }
+
+    public function test_membership_price_follows_the_2027_quarter(): void
+    {
+        $this->seed(ProductSeeder::class);
+
+        foreach (['2026-12-15' => 7900, '2027-01-01' => 7900, '2027-04-01' => 5900, '2027-08-20' => 3900, '2027-10-01' => 1900, '2027-12-31' => 1900] as $date => $cents) {
+            $this->travelTo(Carbon::parse($date.' 12:00', 'America/New_York'));
+            $product = Product::firstWhere('slug', 'member');
+
+            $this->assertSame($cents, $product->currentPriceCents(), $date);
+
+            $email = "m{$date}@example.test";
+            Livewire::test('pages::souvenir-checkout', ['product' => $product])
+                ->set('email', $email)
+                ->set('list_name', 'Jane Patriot')
+                ->set('consent_terms', true)
+                ->call('start')
+                ->assertHasNoErrors();
+
+            $this->assertSame($cents, Order::where('email', $email)->sole()->amount_cents, $date);
+        }
+
+        $this->travelTo(Carbon::parse('2027-05-10 12:00', 'America/New_York'));
+        $this->get('/membership')->assertSee('Current price')->assertSee('Join Now – $59');
+    }
+
+    public function test_december_holiday_offer_runs_through_december_31(): void
+    {
+        $this->seed(ProductSeeder::class);
+
+        $this->travelTo(Carbon::parse('2026-12-31 23:30', 'America/New_York'));
+        $this->get('/membership')
+            ->assertSee('Special Holiday Offer!')
+            ->assertSee('Join The Lunar Society for only')
+            ->assertSee('renew their membership in January 2027 for only')
+            ->assertSee('saving $30')
+            ->assertSee('Join Now – $19')
+            ->assertSee(route('souvenirs.show', 'holiday-member'), false);
+        $this->get('/membership/holiday-member')->assertOk()->assertSee('December Holiday Membership');
+
+        $order = new Order(['amount_cents' => 1900, 'list_name' => 'Holly Day']);
+        $order->setRelation('product', Product::firstWhere('slug', 'holiday-member'));
+        $mail = new OrderConfirmation($order);
+        $this->assertSame('Welcome! Your December Holiday Membership', $mail->envelope()->subject);
+        $mail->assertSeeInHtml('through December 31, 2026');
+        $this->assertSame('Lunar-Society-New-Member-Certificate.pdf', $mail->attachments()[0]->as);
+
+        $this->travelTo(Carbon::parse('2027-01-01 00:30', 'America/New_York'));
+        $this->get('/membership')->assertDontSee('Special Holiday Offer!');
+        $this->get('/membership/holiday-member')->assertNotFound();
+    }
+
+    public function test_special_lunar_package_ships_with_the_fee_and_a_member_certificate(): void
+    {
+        $this->seed(ProductSeeder::class);
+        $product = Product::firstWhere('slug', 'special-lunar-package');
+
+        Livewire::test('pages::souvenir-checkout', ['product' => $product])
+            ->set('email', 'pkg@example.test')
+            ->set('list_name', 'Pat Package')
+            ->set('consent_terms', true)
+            ->call('start')
+            ->assertHasNoErrors();
+
+        $order = Order::where('email', 'pkg@example.test')->sole();
+        $this->assertSame([11400, 1500], [$order->amount_cents, $order->processing_fee_cents]);
+
+        $mail = new OrderConfirmation($order);
+        $this->assertSame('Welcome New Member! Your Lunar Society Network certificate', $mail->envelope()->subject);
+        $mail->assertSeeInHtml('lunar meteorite dust');
+        $this->assertSame('Lunar-Society-New-Member-Certificate.pdf', $mail->attachments()[0]->as);
+    }
+
+    public function test_misc_purchase_takes_the_quoted_amount_with_no_fee(): void
+    {
+        $this->seed(ProductSeeder::class);
+        $this->fakeStripe();
+        $misc = Product::firstWhere('slug', 'misc');
+
+        $this->get('/membership/misc?category=jewelry')->assertOk()->assertSee('What are you buying?')->assertSee('Amount (USD)');
+
+        Livewire::test('pages::souvenir-checkout', ['product' => $misc])
+            ->set('email', 'buyer@example.test')
+            ->set('consent_terms', true)
+            ->call('start')
+            ->assertHasErrors(['category', 'note', 'amount'])
+            ->set('category', 'moon-lot')
+            ->set('note', 'Lot 42, Sea of Tranquility')
+            ->set('amount', '0.50')
+            ->call('start')
+            ->assertHasErrors(['amount'])
+            ->set('amount', '250.75')
+            ->call('start')
+            ->assertHasNoErrors();
+
+        $order = Order::where('email', 'buyer@example.test')->sole();
+        $this->assertSame([25075, 0, 'moon-lot', 'Lot 42, Sea of Tranquility'], [$order->amount_cents, $order->processing_fee_cents, $order->purchase_category, $order->purchase_note]);
+        $this->assertSame('Miscellaneous Purchase: Moon lot / property', $order->classLabel());
+
+        $this->post(route('checkout.start', $order))->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_1');
+        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/v1/checkout/sessions')
+            && $request['line_items'][0]['price_data']['unit_amount'] === 25075
+            && $request['line_items'][0]['price_data']['product_data']['description'] === 'Lot 42, Sea of Tranquility'
+            && ! isset($request['line_items'][1])
+            && isset($request['shipping_address_collection']));
+
+        $mail = new OrderConfirmation($order);
+        $this->assertSame('Thank you for your purchase', $mail->envelope()->subject);
+        $mail->assertSeeInHtml('Lot 42, Sea of Tranquility');
+        $this->assertSame([], $mail->attachments());
+        (new SaleNotification($order))->assertSeeInHtml('Moon lot / property');
     }
 }

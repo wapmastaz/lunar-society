@@ -38,6 +38,8 @@ use Illuminate\Support\Str;
  * @property Carbon|null $paid_at
  * @property Carbon|null $locks_at
  * @property Carbon|null $refunded_at
+ * @property string|null $purchase_category
+ * @property string|null $purchase_note
  * @property-read Tier|null $tier
  * @property-read Product|null $product
  */
@@ -131,16 +133,31 @@ class Order extends Model
     }
 
     /**
-     * The buyer's class: the Founder tier, or the offering (Founding Donor, Supporter, ...).
+     * The buyer's class: the Founder tier, or the offering (Founding Donor, Contributor, ...).
      */
     public function classLabel(): string
     {
-        return $this->tier ? $this->tier->name : ($this->product?->name ?? 'Order');
+        return $this->tier ? $this->tier->name : $this->itemLabel();
     }
 
     public function itemLabel(): string
     {
-        return $this->tier?->name ?? $this->product?->name ?? 'Order';
+        if ($this->tier) {
+            return $this->tier->name;
+        }
+
+        if ($this->purchase_category) {
+            return 'Miscellaneous Purchase: '.$this->categoryLabel();
+        }
+
+        return $this->product->name ?? 'Order';
+    }
+
+    public function categoryLabel(): ?string
+    {
+        return $this->purchase_category
+            ? config('lunar.misc_categories.'.$this->purchase_category, $this->purchase_category)
+            : null;
     }
 
     public function slotLabel(): ?string

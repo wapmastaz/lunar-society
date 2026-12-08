@@ -1,5 +1,17 @@
 <x-mail::message>
-@if ($order->product->ships)
+@if ($order->purchase_category)
+# Thank you for your purchase!
+
+Hi {{ $order->payer_first_name ?: 'there' }},
+
+Your payment of {{ $order->amountLabel() }} for **{{ $order->categoryLabel() }}** is confirmed.
+
+<x-mail::panel>
+{{ $order->purchase_note }}
+</x-mail::panel>
+
+We'll be in touch by email to confirm the details and delivery.
+@elseif ($order->product->ships)
 # Thank you for your order!
 
 Hi {{ $order->payer_first_name ?: 'there' }},
