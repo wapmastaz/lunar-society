@@ -5,6 +5,7 @@ namespace Tests\Feature\Lunar;
 use App\Enums\OrderStatus;
 use App\Http\Controllers\CheckoutController;
 use App\Mail\OrderConfirmation;
+use App\Mail\RenewalOffer;
 use App\Mail\SaleNotification;
 use App\Models\Order;
 use App\Models\Product;
@@ -17,6 +18,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
 use Tests\Concerns\InteractsWithRegistry;
 use Tests\TestCase;
@@ -388,5 +390,104 @@ class PebbleTest extends TestCase
         $mail->assertSeeInHtml('Lot 42, Sea of Tranquility');
         $this->assertSame([], $mail->attachments());
         (new SaleNotification($order))->assertSeeInHtml('Moon lot / property');
+    }
+
+    public function test_december_members_renew_in_january_through_their_personal_link(): void
+    {
+        $this->seed(ProductSeeder::class);
+        Mail::fake();
+        $holiday = Product::firstWhere('slug', 'holiday-member');
+        $december = Order::create([
+            'product_id' => $holiday->id,
+            'status' => OrderStatus::Paid,
+            'amount_cents' => 1900,
+            'email' => 'holly@example.test',
+            'list_name' => 'Holly Day',
+            'paid_at' => now(),
+        ]);
+        $member = Order::create([
+            'product_id' => Product::firstWhere('slug', 'member')->id,
+            'status' => OrderStatus::Paid,
+            'amount_cents' => 7900,
+            'email' => 'max@example.test',
+            'paid_at' => now(),
+        ]);
+
+        // December: nothing goes out, the renewal page is closed.
+        $this->artisan('lunar:send-renewal-offers')->expectsOutputToContain('closed');
+        Mail::assertNothingQueued();
+        $this->get('/membership/holiday-renewal')->assertNotFound();
+
+        $this->travelTo(Carbon::parse('2027-01-01 09:00', 'America/New_York'));
+        $this->artisan('lunar:send-renewal-offers')->expectsOutputToContain('1 renewal offers queued');
+        $this->artisan('lunar:send-renewal-offers')->expectsOutputToContain('0 renewal offers queued');
+        Mail::assertQueued(RenewalOffer::class, fn ($mail) => $mail->hasTo('holly@example.test') && $mail->order->is($december));
+        Mail::assertQueuedCount(1);
+
+        $mail = new RenewalOffer($december);
+        $this->assertSame('Renew your Lunar Society membership for only $49', $mail->envelope()->subject);
+        $mail->assertSeeInHtml('Renew Now – $49');
+
+        // The page shows the January box, not the December banner.
+        $this->get('/membership')->assertSee('Joined in December?')->assertDontSee('Special Holiday Offer!')->assertDontSee('2027 Membership Renewal</h2>', false);
+
+        // Without the link the renewal checkout sends you back.
+        $this->get('/membership/holiday-renewal')->assertRedirect(route('souvenirs'));
+        // A tampered or non-holiday link is refused.
+        $this->get(route('membership.renew', $december))->assertRedirect(route('souvenirs'))->assertSessionHas('renewal_error');
+        $this->get(URL::signedRoute('membership.renew', ['order' => $member->uuid]))->assertSessionHas('renewal_error');
+
+        $this->get($december->renewalUrl())->assertRedirect(route('souvenirs.show', 'holiday-renewal'));
+        $this->get('/membership/holiday-renewal')->assertOk()->assertSee('2027 Membership Renewal')->assertSee('$49');
+
+        Livewire::test('pages::souvenir-checkout', ['product' => Product::firstWhere('slug', 'holiday-renewal')])
+            ->assertSet('email', 'holly@example.test')
+            ->assertSet('list_name', 'Holly Day')
+            ->set('consent_terms', true)
+            ->call('start')
+            ->assertHasNoErrors();
+
+        $renewal = Order::where('renews_order_id', $december->id)->sole();
+        $this->assertSame(4900, $renewal->amount_cents);
+        $this->assertTrue($december->canRenew(), 'Still renewable until the renewal is paid');
+
+        $renewal->update(['status' => OrderStatus::Paid, 'paid_at' => now()]);
+        $this->assertFalse($december->canRenew());
+        $this->get($december->renewalUrl())->assertSessionHas('renewal_error', 'This membership has already been renewed for 2027. Thank you!');
+
+        $confirmation = new OrderConfirmation($renewal->fresh());
+        $this->assertSame('Lunar-Society-New-Member-Certificate.pdf', $confirmation->attachments()[0]->as);
+
+        // February: the link has expired.
+        $this->travelTo(Carbon::parse('2027-02-01 09:00', 'America/New_York'));
+        $this->get('/membership/holiday-renewal')->assertNotFound();
+    }
+
+    public function test_renewal_link_can_be_resent_from_the_membership_page(): void
+    {
+        $this->seed(ProductSeeder::class);
+        Mail::fake();
+        Order::create([
+            'product_id' => Product::firstWhere('slug', 'holiday-member')->id,
+            'status' => OrderStatus::Paid,
+            'amount_cents' => 1900,
+            'email' => 'holly@example.test',
+            'paid_at' => now(),
+        ]);
+
+        $this->travelTo(Carbon::parse('2027-01-15 12:00', 'America/New_York'));
+
+        Livewire::test('pages::souvenirs')
+            ->set('renewEmail', 'nobody@example.test')
+            ->call('sendRenewalLink')
+            ->assertSet('renewSent', true)
+            ->assertSee('If that email joined in December');
+        Mail::assertNothingQueued();
+
+        Livewire::test('pages::souvenirs')
+            ->set('renewEmail', 'holly@example.test')
+            ->call('sendRenewalLink')
+            ->assertSet('renewSent', true);
+        Mail::assertQueued(RenewalOffer::class, fn ($mail) => $mail->hasTo('holly@example.test'));
     }
 }

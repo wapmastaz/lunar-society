@@ -59,6 +59,16 @@ class ProductSeeder extends Seeder
                 'listing' => 'members',
                 'sort' => 0,
             ],
+            'holiday-renewal' => [
+                'name' => '2027 Membership Renewal',
+                'tagline' => 'Special January renewal for December members',
+                'description' => 'Renew your December Holiday Membership for the 2027 calendar year for only $'.config('lunar.holiday_offer.renewal_price').' instead of $79. Nothing is shipped, and it does not include a Founder slot.',
+                'highlights' => ['One-year membership for the 2027 calendar year', 'A personalized Lunar Society Network Members certificate', 'Your name stays on our New Members list'],
+                'price' => config('lunar.holiday_offer.renewal_price'),
+                'ships' => false,
+                'listing' => 'members',
+                'sort' => 8,
+            ],
             'special-lunar-package' => [
                 'name' => 'Special Lunar Package',
                 'tagline' => 'Moon dust specimen and one-year membership',

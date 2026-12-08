@@ -95,6 +95,9 @@ return [
     'holiday_offer' => [
         'until' => '2026-12-31',
         'renewal_price' => 49,
+        // December members renew for the renewal price through a personal link, in this window.
+        'renew_from' => '2027-01-01',
+        'renew_until' => '2027-01-31',
     ],
 
     'member_benefits' => [

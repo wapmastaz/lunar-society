@@ -120,7 +120,7 @@ class Registry
      *
      * A Barter Sales product's price is paid outside this site, so the order only charges the fee.
      *
-     * @param  array{email: string, list_name?: string|null, show_full_name?: bool, marketing_opt_in?: bool, ip_address?: string|null}  $data
+     * @param  array{email: string, list_name?: string|null, show_full_name?: bool, marketing_opt_in?: bool, ip_address?: string|null, renews_order_id?: int|null}  $data
      */
     public function reserveSouvenir(Product $product, array $data): Order
     {
@@ -137,6 +137,7 @@ class Registry
             'consented_at' => now(),
             'hold_expires_at' => now()->addMinutes((int) config('lunar.hold_minutes')),
             'ip_address' => $data['ip_address'] ?? null,
+            'renews_order_id' => $data['renews_order_id'] ?? null,
         ]);
     }
 

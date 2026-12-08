@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
 /**
@@ -40,6 +41,8 @@ use Illuminate\Support\Str;
  * @property Carbon|null $refunded_at
  * @property string|null $purchase_category
  * @property string|null $purchase_note
+ * @property int|null $renews_order_id
+ * @property Carbon|null $renewal_offer_sent_at
  * @property-read Tier|null $tier
  * @property-read Product|null $product
  */
@@ -62,6 +65,7 @@ class Order extends Model
             'paid_at' => 'datetime',
             'locks_at' => 'datetime',
             'refunded_at' => 'datetime',
+            'renewal_offer_sent_at' => 'datetime',
         ];
     }
 
@@ -110,6 +114,26 @@ class Order extends Model
     public function isPaid(): bool
     {
         return $this->status === OrderStatus::Paid;
+    }
+
+    /**
+     * A paid December holiday membership that has not been renewed yet.
+     */
+    public function canRenew(): bool
+    {
+        return $this->isPaid()
+            && $this->product?->slug === 'holiday-member'
+            && ! self::query()->paid()->where('renews_order_id', $this->id)->exists();
+    }
+
+    /**
+     * Personal $49 renewal link, valid through the end of the renewal window.
+     */
+    public function renewalUrl(): string
+    {
+        $until = Carbon::parse((string) config('lunar.holiday_offer.renew_until'), 'America/New_York')->endOfDay();
+
+        return URL::temporarySignedRoute('membership.renew', $until, ['order' => $this->uuid]);
     }
 
     public function isLocked(): bool

@@ -1,14 +1,49 @@
 <?php
 
+use App\Mail\RenewalOffer;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\Tier;
 use App\Services\Registry;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
 new #[Layout('layouts::site')] #[Title('Membership')] class extends Component {
+    public string $renewEmail = '';
+
+    public bool $renewSent = false;
+
+    /**
+     * Re-send the personal January renewal link. Says the same thing whether or not the email matched.
+     */
+    public function sendRenewalLink(): void
+    {
+        $this->validate(['renewEmail' => ['required', 'email:rfc', 'max:255']], ['renewEmail.required' => 'Please enter the email you joined with.']);
+
+        $key = 'renewal-link:'.request()->ip();
+
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            $this->addError('renewEmail', 'Too many attempts from this connection. Please wait a few minutes.');
+
+            return;
+        }
+
+        RateLimiter::hit($key, 600);
+
+        if (Product::renewalWindowOpen()) {
+            Order::query()->paid()->where('email', trim($this->renewEmail))
+                ->whereHas('product', fn ($q) => $q->where('slug', 'holiday-member'))
+                ->get()
+                ->filter(fn (Order $order) => $order->canRenew())
+                ->each(fn (Order $order) => Mail::to($order->email)->queue(new RenewalOffer($order)));
+        }
+
+        $this->renewSent = true;
+    }
     /**
      * @return \Illuminate\Support\Collection<string, Product>
      */
@@ -70,7 +105,7 @@ new #[Layout('layouts::site')] #[Title('Membership')] class extends Component {
         $holiday = $products->get('holiday-member');
         $member = $products->get('member');
         $misc = $products->get('misc');
-        $fee = Registry::processingFeeLabel();
+        $fee = \App\Services\Registry::processingFeeLabel();
         $renewal = (int) config('lunar.holiday_offer.renewal_price');
         $fullPrice = (int) (config('lunar.member_price_schedule')['2027-01-01'] ?? 79);
     @endphp
@@ -87,6 +122,31 @@ new #[Layout('layouts::site')] #[Title('Membership')] class extends Component {
     </header>
 
     <div class="mx-auto max-w-5xl px-4 py-12 sm:px-6">
+        @if (session('renewal_error'))
+            <div class="mb-8 rounded-xl border border-amber-400/40 bg-amber-400/10 p-4 text-center text-amber-100" role="alert">{{ session('renewal_error') }}</div>
+        @endif
+
+        {{-- January renewal for December members --}}
+        @if ($products->has('holiday-renewal'))
+            <section id="renew" class="mb-12 rounded-3xl border-2 border-gold bg-gradient-to-br from-[#2a1d05] via-panel to-[#0d1530] p-8 text-center sm:p-10" data-reveal>
+                <p class="font-mono text-xs uppercase tracking-[0.3em] text-gold">Special January Renewal Offer</p>
+                <h2 class="mt-3 font-display text-4xl text-white sm:text-5xl">Joined in December?</h2>
+                <p class="mt-4 text-lg text-zinc-100">Renew your membership for 2027 for only <span class="font-bold text-gold">${{ $renewal }}</span> instead of ${{ $fullPrice }}, saving ${{ $fullPrice - $renewal }}!</p>
+                <p class="mt-2 text-zinc-300">We emailed your personal renewal link. Can't find it? Enter the email you joined with and we'll send it again.</p>
+                @if ($renewSent)
+                    <p class="mx-auto mt-6 max-w-md rounded-xl border border-gold/30 bg-gold/5 p-4 text-zinc-100">If that email joined in December, your renewal link is on its way. Please check your inbox and spam folder.</p>
+                @else
+                    <form wire:submit="sendRenewalLink" class="mx-auto mt-6 flex max-w-md flex-col gap-3 text-left sm:flex-row sm:items-start" novalidate>
+                        <div class="flex-1">
+                            <flux:input wire:model="renewEmail" type="email" placeholder="you@example.com" aria-label="Email you joined with" autocomplete="email" />
+                            <flux:error name="renewEmail" />
+                        </div>
+                        <flux:button type="submit" variant="primary">Send my link</flux:button>
+                    </form>
+                @endif
+            </section>
+        @endif
+
         {{-- December holiday offer --}}
         @if ($holiday)
             <section class="relative mb-12 overflow-hidden rounded-3xl border-2 border-gold bg-gradient-to-br from-[#2a1d05] via-panel to-[#0d1530] p-8 text-center shadow-2xl shadow-gold/10 sm:p-10" data-reveal>
@@ -109,12 +169,12 @@ new #[Layout('layouts::site')] #[Title('Membership')] class extends Component {
         <div class="space-y-6">
             @foreach (['founding-donor', 'supporter', 'member', 'special-lunar-package'] as $slug)
                 @continue(! ($product = $products->get($slug)))
-                @php $extraFee = Registry::feeFor($product) > 0; @endphp
+                @php $extraFee = \App\Services\Registry::feeFor($product) > 0; @endphp
                 <x-membership-option
                     :badge="$badges[$slug][0]"
                     :badge-label="$badges[$slug][1]"
                     :name="$product->name"
-                    :price="$extraFee ? '$'.number_format(($product->currentPriceCents() + Registry::processingFeeCents()) / 100) : $product->priceLabel()"
+                    :price="$extraFee ? '$'.number_format(($product->currentPriceCents() + \App\Services\Registry::processingFeeCents()) / 100) : $product->priceLabel()"
                     :price-note="$extraFee ? '('.$product->priceLabel().' + '.$fee.')' : null"
                     :description="\Illuminate\Support\Str::before($product->description, ' Nothing is shipped')"
                     :cta="$product->ctaLabel()"

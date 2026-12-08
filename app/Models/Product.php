@@ -52,7 +52,10 @@ class Product extends Model
     }
 
     /** Offerings that make the buyer a member (welcome e-card and Members certificate). */
-    public const MEMBERSHIPS = ['member', 'holiday-member', 'special-lunar-package'];
+    public const MEMBERSHIPS = ['member', 'holiday-member', 'holiday-renewal', 'special-lunar-package'];
+
+    /** Bought through their own path (the misc form, a renewal link), never listed as a card. */
+    public const UNLISTED = ['misc', 'holiday-renewal'];
 
     /**
      * Today's price. The 2027 Membership fee follows the quarter you join in.
@@ -100,7 +103,18 @@ class Product extends Model
             return false;
         }
 
-        return $this->slug !== 'holiday-member' || self::holidayOfferOpen();
+        return match ($this->slug) {
+            'holiday-member' => self::holidayOfferOpen(),
+            'holiday-renewal' => self::renewalWindowOpen(),
+            default => true,
+        };
+    }
+
+    public static function renewalWindowOpen(): bool
+    {
+        $today = now('America/New_York')->toDateString();
+
+        return $today >= config('lunar.holiday_offer.renew_from') && $today <= config('lunar.holiday_offer.renew_until');
     }
 
     public static function holidayOfferOpen(): bool
@@ -128,6 +142,7 @@ class Product extends Model
     {
         return match (true) {
             $this->slug === 'member', $this->slug === 'holiday-member' => 'Join Now',
+            $this->slug === 'holiday-renewal' => 'Renew Now',
             $this->ships => 'Order now',
             default => 'Become a '.$this->name,
         };
@@ -142,7 +157,7 @@ class Product extends Model
     {
         return match ($this->slug) {
             'supporter' => ['title' => 'Founding Contributor', 'file' => 'Founding-Contributor'],
-            'member', 'holiday-member', 'special-lunar-package' => ['title' => 'New Member', 'file' => 'New-Member'],
+            'member', 'holiday-member', 'holiday-renewal', 'special-lunar-package' => ['title' => 'New Member', 'file' => 'New-Member'],
             default => null,
         };
     }

@@ -40,10 +40,30 @@ new #[Layout('layouts::site')] #[Title('Souvenir checkout')] class extends Compo
     #[Session(key: 'souvenir.order')]
     public ?string $orderUuid = null;
 
+    // January renewal: the December holiday membership being renewed (from the signed link).
+    #[Locked]
+    public ?int $renewsOrderId = null;
+
     public function mount(Product $product): void
     {
         abort_unless($product->isAvailable(), 404);
         $this->product = $product;
+
+        if ($product->slug === 'holiday-renewal') {
+            $renewing = Order::firstWhere('uuid', (string) session('renewal.order'));
+
+            if (! $renewing?->canRenew()) {
+                session()->flash('renewal_error', 'Please use the personal renewal link we emailed you, or ask for a new one below.');
+                $this->redirectRoute('souvenirs');
+
+                return;
+            }
+
+            $this->renewsOrderId = $renewing->id;
+            $this->email = $this->email ?: $renewing->email;
+            $this->list_name = $this->list_name ?: (string) $renewing->list_name;
+            $this->show_full_name = $this->show_full_name || $renewing->show_full_name;
+        }
 
         if (! array_key_exists($this->category, (array) config('lunar.misc_categories'))) {
             $this->category = '';
@@ -99,6 +119,12 @@ new #[Layout('layouts::site')] #[Title('Souvenir checkout')] class extends Compo
 
         RateLimiter::hit($key, 600);
 
+        if ($this->renewsOrderId && ! Order::find($this->renewsOrderId)?->canRenew()) {
+            $this->addError('email', 'This membership has already been renewed for 2027.');
+
+            return;
+        }
+
         if ($this->product->isMisc()) {
             $this->orderUuid = $registry->reserveMisc($this->product, [
                 'email' => $this->email,
@@ -118,6 +144,7 @@ new #[Layout('layouts::site')] #[Title('Souvenir checkout')] class extends Compo
             'show_full_name' => $this->show_full_name,
             'marketing_opt_in' => $this->marketing_opt_in,
             'ip_address' => request()->ip(),
+            'renews_order_id' => $this->renewsOrderId,
         ])->uuid;
     }
 }; ?>
