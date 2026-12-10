@@ -67,7 +67,7 @@ class ProductSeeder extends Seeder
                 'price' => $prices['luna-bucks'],
                 'ships' => false,
                 'listing' => 'members',
-                'sort' => -10,
+                'sort' => 0, // page order comes from Product::PAGE_ORDER; sort is unsigned in MySQL
             ],
             'moon-acreage' => [
                 'name' => 'Moon Acreage Package',
