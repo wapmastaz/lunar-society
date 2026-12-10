@@ -43,6 +43,7 @@ use Illuminate\Support\Str;
  * @property string|null $purchase_note
  * @property int|null $renews_order_id
  * @property Carbon|null $renewal_offer_sent_at
+ * @property int|null $luna_serial
  * @property-read Tier|null $tier
  * @property-read Product|null $product
  */
@@ -114,6 +115,41 @@ class Order extends Model
     public function isPaid(): bool
     {
         return $this->status === OrderStatus::Paid;
+    }
+
+    /**
+     * An open contribution big enough for Honorary Lifetime Membership and a Luna Dust package.
+     */
+    public function isLifetime(): bool
+    {
+        return $this->product?->slug === 'open-contribution'
+            && $this->amount_cents >= (int) config('lunar.lifetime_from_cents');
+    }
+
+    /**
+     * The e-certificate emailed with this order, if any.
+     *
+     * @return array{title: string, file: string}|null
+     */
+    public function certificate(): ?array
+    {
+        if ($this->isLifetime()) {
+            return ['title' => 'Honorary Lifetime Member', 'file' => 'Honorary-Lifetime-Member'];
+        }
+
+        return $this->product?->certificate();
+    }
+
+    /** "LS-000001" on a Luna Bucks scrip. */
+    public function lunaSerialLabel(): ?string
+    {
+        return $this->luna_serial ? sprintf('LS-%06d', $this->luna_serial) : null;
+    }
+
+    /** Mailed something: the product ships, or a lifetime contribution's Luna Dust package. */
+    public function needsShipping(): bool
+    {
+        return (bool) $this->product?->ships || $this->isLifetime();
     }
 
     /**

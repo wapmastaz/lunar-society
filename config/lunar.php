@@ -73,6 +73,9 @@ return [
     // `php artisan db:seed --class=ProductSeeder --force` after changing these.
     // Only items that ship carry the $15 fee.
     'offerings' => [
+        'luna-bucks' => env('LUNAR_LUNA_BUCKS_PRICE', 400), // 1000 Luna Bucks ($500) + free membership ($79)
+        'moon-acreage' => env('LUNAR_MOON_ACREAGE_PRICE', 99), // four lunar lots + membership; Dan sends the papers
+        'open-contribution' => 10, // any amount from misc_min_open; lifetime from lifetime_from_cents
         'founding-donor' => env('LUNAR_FOUNDING_DONOR_PRICE', 20), // name on the Founding Donor list
         'supporter' => env('LUNAR_SUPPORTER_PRICE', 49), // Contributor: Contributors list + gold e-certificate
         'member' => env('LUNAR_MEMBER_PRICE', 79), // 2027 Membership; follows member_price_schedule from 2027
@@ -98,6 +101,8 @@ return [
         // December members renew for the renewal price through a personal link, in this window.
         'renew_from' => '2027-01-01',
         'renew_until' => '2027-01-31',
+        // Shown as the Q4 card of the fee table.
+        'q4_from' => '2026-10-01',
     ],
 
     'member_benefits' => [
@@ -119,6 +124,26 @@ return [
     ],
     'misc_min' => 1,
     'misc_max' => 10000,
+
+    // Open contributions: any amount from this many dollars. At or above lifetime_from_cents
+    // the giver becomes an Honorary Lifetime Member and is mailed a Luna Dust package.
+    'open_min' => 10,
+    'lifetime_from_cents' => 21500,
+
+    // Luna Bucks Holiday Special, shown on the page and in the email.
+    'luna_bucks_offer' => [
+        'bucks' => 1000,
+        'value' => 500,
+        'membership_value' => 79,
+        'fund_share' => 20,
+    ],
+
+    // Fallen Astronauts Educational Fund: share of net income set aside, and its milestones.
+    'fund' => [
+        'share_percent' => 5,
+        'account_threshold' => 500,
+        'plateau' => 20000,
+    ],
 
     // The Space Jewelry Collection. Empty: emails say it is coming soon.
     'jewelry_url' => env('LUNAR_JEWELRY_URL'),

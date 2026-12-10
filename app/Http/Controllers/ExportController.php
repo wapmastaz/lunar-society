@@ -61,6 +61,37 @@ class ExportController extends Controller
     }
 
     /**
+     * Everyone who has paid, one row per order, for building the supporter list.
+     * No card details: Stripe keeps those.
+     */
+    public function contacts(): StreamedResponse
+    {
+        $rows = Order::query()->paid()->with('tier', 'product')->orderBy('paid_at')->get()
+            ->map(function (Order $o) {
+                $form = $o->address_line1 !== null;
+                $name = $o->buyer_name ?: trim($o->payer_first_name.' '.$o->payer_last_name);
+
+                return [
+                    $o->paid_at?->toDateTimeString(),
+                    $name,
+                    $o->email,
+                    $o->phone,
+                    $o->itemLabel(),
+                    number_format($o->amount_cents / 100, 2, '.', ''),
+                    $o->list_name ?? $o->plaque_name,
+                    $form ? $o->address_line1 : Arr::get($o->shipping, 'address.address_line_1'),
+                    $form ? $o->city : Arr::get($o->shipping, 'address.admin_area_2'),
+                    $form ? $o->state : Arr::get($o->shipping, 'address.admin_area_1'),
+                    $form ? $o->postal_code : Arr::get($o->shipping, 'address.postal_code'),
+                    $form ? $o->country : Arr::get($o->shipping, 'address.country_code'),
+                    $o->marketing_opt_in ? 'yes' : 'no',
+                ];
+            });
+
+        return $this->csv('contacts', ['Paid at', 'Name', 'Email', 'Phone', 'Offering', 'Amount (USD)', 'Name on list or plaque', 'Address', 'City', 'State', 'Postal code', 'Country', 'Newsletter opt-in'], $rows->all());
+    }
+
+    /**
      * @param  list<string>  $header
      * @param  array<int, array<int, mixed>>  $rows
      */

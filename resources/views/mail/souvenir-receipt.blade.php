@@ -48,9 +48,13 @@ This is separate from Registered Founder memberships and does not include a slot
 
 Hi {{ $order->payer_first_name ?: 'there' }},
 
+@if ($order->product->slug === 'open-contribution')
+Thank you for your support of {{ config('lunar.brand') }}. Your contribution of **{{ $order->amountLabel() }}** is confirmed, and it means a great deal to us.
+@else
 Thank you for your support of {{ config('lunar.brand') }}. Your **{{ $order->product->name }}** contribution of {{ $order->amountLabel() }} is confirmed.
+@endif
 
-@if ($certificate = $order->product->certificate())
+@if ($certificate = $order->certificate())
 <x-mail::panel>
 Your personalized gold **{{ $certificate['title'] }}** certificate is attached to this email. Print it, frame it, share it.
 </x-mail::panel>

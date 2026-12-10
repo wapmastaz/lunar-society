@@ -99,14 +99,17 @@ new #[Layout('layouts::site')] #[Title('Souvenir checkout')] class extends Compo
             ...($this->product->isMisc() ? [
                 'category' => ['required', Rule::in(array_keys((array) config('lunar.misc_categories')))],
                 'note' => ['required', 'string', 'max:500'],
-                'amount' => ['required', 'numeric', 'decimal:0,2', 'min:'.config('lunar.misc_min'), 'max:'.config('lunar.misc_max')],
+            ] : []),
+            ...($this->product->isOpenAmount() ? [
+                'amount' => ['required', 'numeric', 'decimal:0,2', 'min:'.$this->product->minAmount(), 'max:'.config('lunar.misc_max')],
             ] : []),
         ], [
             'list_name.required' => 'Please enter the name to show on the list.',
             'consent_terms.accepted' => 'Please agree to the Terms and the independence disclaimer.',
             'category.required' => 'Please choose what you are buying.',
             'note.required' => 'Please describe what you are paying for.',
-            'amount.required' => 'Please enter the amount you were quoted.',
+            'amount.required' => $this->product->isMisc() ? 'Please enter the amount you were quoted.' : 'Please enter the amount you would like to give.',
+            'amount.min' => 'The minimum is $'.$this->product->minAmount().'.',
         ]);
 
         $key = 'reserve:'.request()->ip();
@@ -125,11 +128,11 @@ new #[Layout('layouts::site')] #[Title('Souvenir checkout')] class extends Compo
             return;
         }
 
-        if ($this->product->isMisc()) {
+        if ($this->product->isOpenAmount()) {
             $this->orderUuid = $registry->reserveMisc($this->product, [
                 'email' => $this->email,
-                'category' => $this->category,
-                'note' => trim($this->note),
+                'category' => $this->product->isMisc() ? $this->category : null,
+                'note' => $this->product->isMisc() ? trim($this->note) : null,
                 'amount_cents' => (int) round((float) $this->amount * 100),
                 'marketing_opt_in' => $this->marketing_opt_in,
                 'ip_address' => request()->ip(),
@@ -179,6 +182,8 @@ new #[Layout('layouts::site')] #[Title('Souvenir checkout')] class extends Compo
             <h1 class="mt-4 font-display text-5xl leading-[1.02] text-white sm:text-6xl">{{ $product->name }}</h1>
             @if ($product->isMisc())
                 <p class="mt-4 text-lg text-zinc-300">Pay the price you were quoted, by card through Stripe.</p>
+            @elseif ($product->isOpenAmount())
+                <p class="mt-4 font-display text-4xl text-white">From ${{ $product->minAmount() }}</p>
             @else
                 <p class="mt-4 font-display text-4xl text-white">{{ $product->priceLabel() }}@if (\App\Services\Registry::feeFor($product) > 0) <span class="font-sans text-base text-zinc-400">+ {{ \App\Services\Registry::processingFeeLabel() }}</span>@endif</p>
             @endif
@@ -208,13 +213,19 @@ new #[Layout('layouts::site')] #[Title('Souvenir checkout')] class extends Compo
                 </ul>
             @endif
 
-            @if (! $product->isMisc())
+            @if (! $product->isOpenAmount())
             <p class="mt-6 text-sm text-zinc-400">
                 Separate from Registered Founder memberships: this does not include a Founder slot or a name on the Founders Plaque.
                 <a href="{{ route('claim') }}" class="text-gold underline underline-offset-2">Become a Founder</a>.
             </p>
             @endif
-            @if ($product->isMisc())
+            @if ($product->slug === 'open-contribution')
+                <div class="mt-6 space-y-2 rounded-lg border border-gold/30 bg-gold/5 p-4 text-sm text-zinc-200">
+                    <p><span class="font-semibold text-gold">$10 and up:</span> our heartfelt thank-you by email.</p>
+                    <p><span class="font-semibold text-gold">${{ number_format(config('lunar.lifetime_from_cents') / 100) }} and up:</span> Honorary Lifetime Membership with a certificate, and a package containing a Luna Dust sample, mailed to you. Stripe asks for your address.</p>
+                    <p class="text-zinc-400">The Lunar Society Network is a for-profit organization, so contributions are not tax-deductible.</p>
+                </div>
+            @elseif ($product->isMisc())
                 <p class="mt-6 text-sm text-zinc-400">We'll confirm the details and delivery with you by email. Stripe asks for a shipping address in case your purchase ships.</p>
             @elseif ($product->ships)
                 <p class="mt-3 rounded-lg border border-gold/30 bg-gold/5 p-3 text-sm text-zinc-200">
@@ -235,7 +246,14 @@ new #[Layout('layouts::site')] #[Title('Souvenir checkout')] class extends Compo
                                 @endforeach
                             </flux:select>
                             <flux:textarea wire:model="note" label="Details" description="The item, lot or quote you are paying for." rows="3" maxlength="500" required />
-                            <flux:input wire:model="amount" type="number" inputmode="decimal" step="0.01" min="{{ config('lunar.misc_min') }}" max="{{ config('lunar.misc_max') }}" label="Amount (USD)" description="The price you were quoted, in dollars." icon="currency-dollar" required />
+                        @endif
+                        @if ($product->isOpenAmount())
+                            <div x-data="{ amount: $wire.entangle('amount') }">
+                                <flux:input wire:model="amount" x-model="amount" type="number" inputmode="decimal" step="0.01" min="{{ $product->minAmount() }}" max="{{ config('lunar.misc_max') }}" label="Amount (USD)" description="{{ $product->isMisc() ? 'The price you were quoted, in dollars.' : 'Any amount from $'.$product->minAmount().'.' }}" icon="currency-dollar" required />
+                                @if (! $product->isMisc())
+                                    <p x-show="Number(amount) * 100 >= {{ (int) config('lunar.lifetime_from_cents') }}" x-cloak class="mt-2 text-sm font-semibold text-gold">You'll become an Honorary Lifetime Member, with a Luna Dust package mailed to you!</p>
+                                @endif
+                            </div>
                         @endif
 
                         <flux:input wire:model="email" type="email" label="Email address" description="{{ $product->ships ? 'Your receipt and shipping updates are sent here.' : 'Your receipt is sent here.' }}" autocomplete="email" required />

@@ -55,7 +55,7 @@ new #[Title('Orders')] class extends Component {
             'founders' => (clone $paid)->whereNotNull('tier_id')->count(),
             'byTier' => (clone $paid)->whereNotNull('tier_id')->selectRaw('tier_id, count(*) as c')->groupBy('tier_id')->pluck('c', 'tier_id'),
             'byProduct' => (clone $paid)->whereNotNull('product_id')->selectRaw('product_id, count(*) as c')->groupBy('product_id')->pluck('c', 'product_id'),
-            'gross' => (clone $paid)->sum('amount_cents'),
+            'gross' => (int) (clone $paid)->sum('amount_cents'),
             'pending' => Order::where('status', OrderStatus::Pending)->where('hold_expires_at', '>', now())->count(),
         ];
     }
@@ -140,6 +140,19 @@ new #[Title('Orders')] class extends Component {
             <flux:heading size="xl">${{ number_format($this->stats['gross'] / 100, 2) }}</flux:heading>
             <flux:text class="text-xs">{{ $this->stats['pending'] }} checkout(s) in progress</flux:text>
         </flux:card>
+        @php
+            $fund = config('lunar.fund');
+            $setAside = intdiv($this->stats['gross'] * (int) $fund['share_percent'], 100);
+            $toAccount = min(100, (int) round($setAside / max(1, $fund['account_threshold'] * 100) * 100));
+        @endphp
+        <flux:card class="space-y-1">
+            <flux:text>Fallen Astronauts Fund ({{ $fund['share_percent'] }}%)</flux:text>
+            <flux:heading size="xl">${{ number_format($setAside / 100, 2) }}</flux:heading>
+            <div class="h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700" role="progressbar" aria-valuenow="{{ $toAccount }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progress to the separate account">
+                <div class="h-full bg-amber-500" style="width: {{ $toAccount }}%"></div>
+            </div>
+            <flux:text class="text-xs">{{ $toAccount }}% of the ${{ number_format($fund['account_threshold']) }} separate-account threshold. {{ $fund['share_percent'] }}% of paid revenue less refunds, before Stripe fees.</flux:text>
+        </flux:card>
     </div>
 
     <div class="flex flex-col gap-3 sm:flex-row">
@@ -164,6 +177,7 @@ new #[Title('Orders')] class extends Component {
         <flux:spacer />
         <flux:button :href="route('admin.exports.engraving')" icon="arrow-down-tray" size="sm">Engraving CSV</flux:button>
         <flux:button :href="route('admin.exports.shipping')" icon="truck" size="sm">Shipping CSV</flux:button>
+        <flux:button :href="route('admin.exports.contacts')" icon="users" size="sm">Contacts CSV</flux:button>
     </div>
 
     <flux:table :paginate="$this->orders">

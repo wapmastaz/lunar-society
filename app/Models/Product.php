@@ -52,10 +52,16 @@ class Product extends Model
     }
 
     /** Offerings that make the buyer a member (welcome e-card and Members certificate). */
-    public const MEMBERSHIPS = ['member', 'holiday-member', 'holiday-renewal', 'special-lunar-package'];
+    public const MEMBERSHIPS = ['luna-bucks', 'moon-acreage', 'member', 'holiday-member', 'holiday-renewal', 'special-lunar-package'];
 
-    /** Bought through their own path (the misc form, a renewal link), never listed as a card. */
-    public const UNLISTED = ['misc', 'holiday-renewal'];
+    /**
+     * Fixed-price offerings in page order, highest first. The Founder tiers go
+     * after Luna Bucks; the open contribution and misc purchase come last.
+     */
+    public const PAGE_ORDER = ['luna-bucks', 'moon-acreage', 'special-lunar-package', 'member', 'supporter', 'founding-donor', 'holiday-member'];
+
+    /** Bought through their own path (an amount form, a renewal link), never listed with the fixed offerings. */
+    public const UNLISTED = ['misc', 'open-contribution', 'holiday-renewal'];
 
     /**
      * Today's price. The 2027 Membership fee follows the quarter you join in.
@@ -92,6 +98,17 @@ class Product extends Model
     public function isMisc(): bool
     {
         return $this->slug === 'misc';
+    }
+
+    /** The buyer types the amount: a misc purchase or an open contribution. */
+    public function isOpenAmount(): bool
+    {
+        return in_array($this->slug, ['misc', 'open-contribution'], true);
+    }
+
+    public function minAmount(): int
+    {
+        return (int) ($this->isMisc() ? config('lunar.misc_min') : config('lunar.open_min'));
     }
 
     /**
@@ -143,6 +160,9 @@ class Product extends Model
         return match (true) {
             $this->slug === 'member', $this->slug === 'holiday-member' => 'Join Now',
             $this->slug === 'holiday-renewal' => 'Renew Now',
+            $this->slug === 'luna-bucks' => 'Get Your Luna Bucks',
+            $this->slug === 'moon-acreage' => 'Get Your Moon Lots',
+            $this->slug === 'open-contribution' => 'Contribute',
             $this->ships => 'Order now',
             default => 'Become a '.$this->name,
         };
@@ -157,7 +177,7 @@ class Product extends Model
     {
         return match ($this->slug) {
             'supporter' => ['title' => 'Founding Contributor', 'file' => 'Founding-Contributor'],
-            'member', 'holiday-member', 'holiday-renewal', 'special-lunar-package' => ['title' => 'New Member', 'file' => 'New-Member'],
+            'member', 'holiday-member', 'holiday-renewal', 'special-lunar-package', 'luna-bucks', 'moon-acreage' => ['title' => 'New Member', 'file' => 'New-Member'],
             default => null,
         };
     }

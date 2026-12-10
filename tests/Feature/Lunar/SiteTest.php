@@ -75,7 +75,7 @@ class SiteTest extends TestCase
 
         $lines = array_values(array_filter(explode("\n", $csv)));
         $this->assertStringStartsWith('Slot,Tier,"Plaque name"', $lines[0]);
-        $this->assertStringStartsWith("1,\"Alpha Founder\",\"'=HYPERLINK Evil\"", $lines[1]);
+        $this->assertStringStartsWith("1,\"Alpha Founding Membership (Tier I)\",\"'=HYPERLINK Evil\"", $lines[1]);
         $this->assertStringStartsWith('60,', $lines[2]);
     }
 

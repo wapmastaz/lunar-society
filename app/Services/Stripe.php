@@ -46,7 +46,7 @@ class Stripe
         $order->loadMissing('tier', 'product');
 
         // Founders give their address on the registration form; items that ship collect it on Stripe.
-        $needsShipping = $order->isFounder() ? (bool) config('lunar.pebble_included') : (bool) $order->product?->ships;
+        $needsShipping = $order->isFounder() ? (bool) config('lunar.pebble_included') : $order->needsShipping();
 
         $name = $order->isFounder()
             ? "{$order->tier->name} slot".($order->couple_addon ? ' + couple/family name' : '')

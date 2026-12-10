@@ -24,6 +24,10 @@ class OrderConfirmation extends Mailable implements ShouldQueue
         $subject = match (true) {
             $this->order->isFounder() => "Welcome to the Frontier, Founder {$this->order->slotLabel()}! Your Lunar Society Network confirmation",
             $this->order->product?->slug === 'holiday-member' => 'Welcome! Your December Holiday Membership',
+            $this->order->product?->slug === 'luna-bucks' => 'Your '.number_format((int) config('lunar.luna_bucks_offer.bucks')).' Luna Bucks and complimentary membership',
+            $this->order->product?->slug === 'moon-acreage' => 'Welcome! Your Moon Acreage Package',
+            $this->order->isLifetime() => 'Welcome, Honorary Lifetime Member!',
+            $this->order->product?->slug === 'open-contribution' => 'Thank you for your contribution!',
             $this->isMemberEcard() => 'Welcome New Member! Your Lunar Society Network certificate',
             $this->order->product?->slug === 'supporter' => 'Thank you! Your Founding Contributor certificate',
             (bool) $this->order->purchase_category => 'Thank you for your purchase',
@@ -52,7 +56,7 @@ class OrderConfirmation extends Mailable implements ShouldQueue
      */
     protected function isMemberEcard(): bool
     {
-        return (bool) $this->order->product?->isMembership();
+        return (bool) $this->order->product?->isMembership() || $this->order->isLifetime();
     }
 
     /**
@@ -60,13 +64,22 @@ class OrderConfirmation extends Mailable implements ShouldQueue
      */
     public function attachments(): array
     {
-        if ($certificate = $this->order->product?->certificate()) {
-            return [
-                Attachment::fromData(
-                    fn () => Pdf::loadView('pdf.member-certificate', ['order' => $this->order, 'certificate' => $certificate])->setPaper('letter', 'landscape')->output(),
-                    'Lunar-Society-'.$certificate['file'].'-Certificate.pdf',
-                )->withMime('application/pdf'),
-            ];
+        if ($certificate = $this->order->certificate()) {
+            $files = [];
+
+            if ($this->order->product?->slug === 'luna-bucks') {
+                $files[] = Attachment::fromData(
+                    fn () => self::lunaBucksPdf($this->order),
+                    'Luna-Bucks-'.($this->order->lunaSerialLabel() ?? 'scrip').'.pdf',
+                )->withMime('application/pdf');
+            }
+
+            $files[] = Attachment::fromData(
+                fn () => Pdf::loadView('pdf.member-certificate', ['order' => $this->order, 'certificate' => $certificate])->setPaper('letter', 'landscape')->output(),
+                'Lunar-Society-'.$certificate['file'].'-Certificate.pdf',
+            )->withMime('application/pdf');
+
+            return $files;
         }
 
         if (! $this->order->isFounder()) {
@@ -79,5 +92,14 @@ class OrderConfirmation extends Mailable implements ShouldQueue
                 'Lunar-Society-Certificate-'.$this->order->slot_number.'.pdf',
             )->withMime('application/pdf'),
         ];
+    }
+
+    /**
+     * The Luna Bucks member scrip: Dan's artwork with this order's serial and date.
+     */
+    public static function lunaBucksPdf(Order $order): string
+    {
+        // 1280 x 640 artwork at 2:1, so the page is 720 x 360 points.
+        return Pdf::loadView('pdf.luna-bucks', ['order' => $order])->setPaper([0, 0, 720, 360])->output();
     }
 }

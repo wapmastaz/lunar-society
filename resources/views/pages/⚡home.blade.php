@@ -17,8 +17,10 @@ new #[Layout('layouts::site', ['overlayHeader' => true])] #[Title('Be Part of Hi
     #[Computed]
     public function contributions()
     {
-        return Product::where('active', true)->whereNotIn('slug', Product::UNLISTED)->orderBy('sort')->orderBy('price_cents')->get()
-            ->filter(fn (Product $p) => $p->isAvailable())->values();
+        return Product::where('active', true)->whereIn('slug', Product::PAGE_ORDER)->get()
+            ->filter(fn (Product $p) => $p->isAvailable())
+            ->sortBy(fn (Product $p) => array_search($p->slug, Product::PAGE_ORDER, true))
+            ->values();
     }
 }; ?>
 

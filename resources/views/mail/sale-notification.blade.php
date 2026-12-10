@@ -8,6 +8,15 @@ A payment just came in and has been sorted into its class automatically. The buy
 @if ($order->product?->barter)
 - **Barter Sales:** {{ $order->product->priceLabel() }} still to be collected through Barter Sales
 @endif
+@if ($order->isLifetime())
+- **Honorary Lifetime Member:** mail the Luna Dust package to the Stripe shipping address
+@endif
+@if ($order->product?->slug === 'moon-acreage')
+- **Moon Acreage:** email the buyer their four lots' verified information
+@endif
+@if ($order->lunaSerialLabel())
+- **Luna Bucks serial:** {{ $order->lunaSerialLabel() }}
+@endif
 @if ($order->purchase_category)
 - **Purchase:** {{ $order->categoryLabel() }}
 - **Details:** {{ $order->purchase_note }}

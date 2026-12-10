@@ -25,6 +25,7 @@ Route::view('about', 'site.about')->name('about');
 Route::view('terms', 'site.terms')->name('terms');
 Route::view('privacy', 'site.privacy')->name('privacy');
 Route::view('disclaimer', 'site.disclaimer')->name('disclaimer');
+Route::view('fallen-astronauts-fund', 'site.fallen-astronauts-fund')->name('fund');
 
 // Stripe Checkout
 Route::post('checkout/{order}', [CheckoutController::class, 'start'])->middleware('throttle:30,1')->name('checkout.start');
@@ -37,6 +38,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('admin', 'pages::admin.orders')->name('admin.orders');
     Route::get('admin/exports/engraving.csv', [ExportController::class, 'engraving'])->name('admin.exports.engraving');
     Route::get('admin/exports/shipping.csv', [ExportController::class, 'shipping'])->name('admin.exports.shipping');
+    Route::get('admin/exports/contacts.csv', [ExportController::class, 'contacts'])->name('admin.exports.contacts');
 });
 
 require __DIR__.'/settings.php';

@@ -171,6 +171,7 @@
                         <a href="{{ route('disclaimer') }}" class="hover:text-white">Disclaimer</a>
                         <a href="{{ route('faq') }}" class="hover:text-white">FAQ</a>
                         <a href="{{ route('supporters') }}" class="hover:text-white">Members lists</a>
+                        <a href="{{ route('fund') }}" class="hover:text-white">Fallen Astronauts Fund</a>
                     </nav>
                 </div>
 

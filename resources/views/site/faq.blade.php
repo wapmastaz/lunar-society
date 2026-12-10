@@ -18,7 +18,8 @@
         ['Will my name be public?', 'Yes, every Founder is listed on our Founders page, shown as first name and last initial.'],
         ['Is this affiliated with President Trump or NASA?', 'No. '.config('lunar.disclaimer')],
         ['What if timelines change?', "Space projects depend on things outside our control, so dates may shift. We'll share every update on the podcast and by email."],
-        ['Are there any extra fees?', 'Founder memberships and items that ship include a flat '.\App\Services\Registry::feeExplained().', shown before you pay. Founding Donor, Contributor, Membership and December Holiday Membership have no fee, and a miscellaneous purchase is paid at the price quoted. There are no other charges.'],
+        ['Are there any extra fees?', 'Founder memberships and items that ship include a flat '.\App\Services\Registry::feeExplained().', shown before you pay. Luna Bucks, Moon Acreage, Annual Membership, Contributor, Founding Donor, the December Holiday Membership and open contributions have no fee, and a miscellaneous purchase is paid at the price quoted. There are no other charges.'],
+        ['What is the Fallen Astronauts Educational Fund?', 'The Lunar Society sets aside '.config('lunar.fund.share_percent').'% of its net income for the Fallen Astronauts Educational Fund, and $5 of every flat fee goes to it. Once it reaches $'.number_format(config('lunar.fund.account_threshold')).', it is placed into a separate account. See the Fallen Astronauts Fund page for details.'],
         ['How do I pay?', 'All payments are processed securely by Stripe. You can pay with a credit or debit card, Apple Pay or Google Pay.'],
     ];
 

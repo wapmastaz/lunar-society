@@ -75,6 +75,12 @@ class CompleteOrder
                 $this->registry->assignSlot($order);
             }
 
+            // Luna Bucks scrip numbers run LS-000001 and up, in payment order.
+            if ($order->product?->slug === 'luna-bucks' && ! $order->luna_serial) {
+                $last = Order::query()->lockForUpdate()->max('luna_serial');
+                $order->update(['luna_serial' => (int) $last + 1]);
+            }
+
             return true;
         });
 

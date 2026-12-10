@@ -51,7 +51,7 @@ class Registry
      */
     public static function feeFor(Product $product): int
     {
-        return $product->ships && ! $product->isMisc() ? self::processingFeeCents() : 0;
+        return $product->ships && ! $product->isOpenAmount() ? self::processingFeeCents() : 0;
     }
 
     public static function processingFeeLabel(): string
@@ -144,7 +144,9 @@ class Registry
     /**
      * Create a pending miscellaneous purchase at the amount the buyer was quoted.
      *
-     * @param  array{email: string, category: string, note: string, amount_cents: int, marketing_opt_in?: bool, ip_address?: string|null}  $data
+     * Also used for open contributions, which carry no category or note.
+     *
+     * @param  array{email: string, category?: string|null, note?: string|null, amount_cents: int, list_name?: string|null, show_full_name?: bool, marketing_opt_in?: bool, ip_address?: string|null}  $data
      */
     public function reserveMisc(Product $product, array $data): Order
     {
@@ -153,8 +155,10 @@ class Registry
             'status' => OrderStatus::Pending,
             'amount_cents' => $data['amount_cents'],
             'processing_fee_cents' => 0,
-            'purchase_category' => $data['category'],
-            'purchase_note' => $data['note'],
+            'purchase_category' => $data['category'] ?? null,
+            'purchase_note' => $data['note'] ?? null,
+            'list_name' => $data['list_name'] ?? null,
+            'show_full_name' => $data['show_full_name'] ?? false,
             'email' => $data['email'],
             'marketing_opt_in' => $data['marketing_opt_in'] ?? false,
             'consent_text' => config('lunar.consent_terms'),

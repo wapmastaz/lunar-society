@@ -10,14 +10,14 @@ class TierSeeder extends Seeder
     public function run(): void
     {
         Tier::updateOrCreate(['code' => 'alpha'], [
-            'name' => 'Alpha Founder',
+            'name' => 'Alpha Founding Membership (Tier I)',
             'price_cents' => 19900,
             'slot_start' => 1,
             'slot_end' => 50,
         ]);
 
         Tier::updateOrCreate(['code' => 'standard'], [
-            'name' => 'Beta Founder',
+            'name' => 'Beta Founding Membership (Tier II)',
             'price_cents' => 14900,
             'slot_start' => 51,
             'slot_end' => 1000,

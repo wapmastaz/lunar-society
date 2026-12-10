@@ -186,7 +186,7 @@ class CheckoutTest extends TestCase
         }
 
         Livewire::test('pages::claim', ['tier' => 'alpha'])->assertSet('tierCode', 'standard');
-        $this->get('/')->assertSee('ALPHA FOUNDER SLOTS SOLD OUT');
+        $this->get('/')->assertSee('ALPHA FOUNDING MEMBERSHIP (TIER I) SLOTS SOLD OUT');
     }
 
     public function test_full_stripe_flow_marks_order_paid_and_sends_confirmation(): void
@@ -209,11 +209,11 @@ class CheckoutTest extends TestCase
 
         Mail::assertQueued(OrderConfirmation::class, fn ($mail) => $mail->hasTo('jane@example.test') && $mail->order->slot_number === 51);
         Mail::assertQueued(SaleNotification::class, function ($mail) {
-            $mail->assertSeeInHtml('New payment: Beta Founder');
+            $mail->assertSeeInHtml('New payment: Beta Founding Membership (Tier II)');
             $mail->assertSeeInHtml('pi_test_1');
 
             return $mail->hasTo(config('lunar.notify_email'))
-                && str_starts_with($mail->envelope()->subject, 'New payment: Beta Founder, $164.00');
+                && str_starts_with($mail->envelope()->subject, 'New payment: Beta Founding Membership (Tier II), $164.00');
         });
         Queue::assertPushed(SubscribeToBeehiiv::class);
 
