@@ -61,7 +61,7 @@ class Product extends Model
     public const PAGE_ORDER = ['luna-bucks', 'moon-acreage', 'special-lunar-package', 'member', 'supporter', 'founding-donor', 'holiday-member'];
 
     /** Bought through their own path (an amount form, a renewal link), never listed with the fixed offerings. */
-    public const UNLISTED = ['misc', 'open-contribution', 'holiday-renewal'];
+    public const UNLISTED = ['misc', 'open-contribution', 'holiday-renewal', 'moonbase-contest'];
 
     /**
      * Today's price. The 2027 Membership fee follows the quarter you join in.

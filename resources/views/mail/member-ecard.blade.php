@@ -21,6 +21,10 @@
 Dear {{ $order->greetingName() ?? ($order->payer_first_name ?: 'friend') }},
 
 Thank you for your support of {{ config('lunar.brand') }}. You have joined a fellowship of thinkers, builders and dreamers who believe in Galactic Peace and No Wars in Space. We are glad to have you with us.
+@if ($order->member_number)
+
+**Your membership number: {{ $order->memberNumberLabel() }}**. Keep it handy: you need it to enter members-only games like our [Moon Base Contest]({{ route('moonbase') }}).
+@endif
 </x-mail::panel>
 
 ## What every New Member receives

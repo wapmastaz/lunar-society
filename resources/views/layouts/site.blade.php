@@ -172,6 +172,7 @@
                         <a href="{{ route('faq') }}" class="hover:text-white">FAQ</a>
                         <a href="{{ route('supporters') }}" class="hover:text-white">Members lists</a>
                         <a href="{{ route('fund') }}" class="hover:text-white">Fallen Astronauts Fund</a>
+                        <a href="{{ route('moonbase') }}" class="hover:text-white">Moon Base Contest</a>
                     </nav>
                 </div>
 

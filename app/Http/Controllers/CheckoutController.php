@@ -85,9 +85,11 @@ class CheckoutController extends Controller
 
     protected function cancelUrl(Order $order): string
     {
-        return $order->isFounder()
-            ? route('claim', $order->tier->code)
-            : route('souvenirs.show', $order->product);
+        return match (true) {
+            $order->isFounder() => route('claim', $order->tier->code),
+            $order->isContest() => route('moonbase'),
+            default => route('souvenirs.show', $order->product),
+        };
     }
 
     protected function backWithError(Order $order, string $message): RedirectResponse

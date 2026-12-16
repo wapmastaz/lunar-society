@@ -635,8 +635,8 @@ class PebbleTest extends TestCase
 
         $this->actingAs(User::factory()->create());
         $csv = $this->get(route('admin.exports.contacts'))->assertOk()->streamedContent();
-        $this->assertStringContainsString('"Paid at",Name,Email,Phone,Offering,"Amount (USD)"', $csv);
-        $this->assertStringContainsString('"Sam Giver",sam@example.test,,Contributor,49.00', $csv);
+        $this->assertStringContainsString('"Paid at",Name,Email,Phone,"Membership number",Offering,"Amount (USD)"', $csv);
+        $this->assertStringContainsString('"Sam Giver",sam@example.test,,,Contributor,49.00', $csv);
         $this->assertStringEndsWith(",yes\n", $csv);
 
         Livewire::test('pages::admin.orders')->assertSee('Fallen Astronauts Fund (5%)')->assertSee('$2.45');

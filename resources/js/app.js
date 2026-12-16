@@ -1,3 +1,5 @@
+import './moonbase';
+
 // Scroll reveal: adds .is-visible to [data-reveal] elements as they enter the
 // viewport. The layout's head script hides them first (html.reveal-ready) and
 // unhides everything if this file never runs.

@@ -36,7 +36,7 @@ new #[Layout('layouts::site')] #[Title('Membership')] class extends Component {
 
         if (Product::renewalWindowOpen()) {
             Order::query()->paid()->where('email', trim($this->renewEmail))
-                ->whereHas('product', fn ($q) => $q->where('slug', 'holiday-member'))
+                ->holidayMembers()
                 ->get()
                 ->filter(fn (Order $order) => $order->canRenew())
                 ->each(fn (Order $order) => Mail::to($order->email)->queue(new RenewalOffer($order)));

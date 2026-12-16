@@ -17,7 +17,7 @@ class RenewalController extends Controller
         $error = match (true) {
             ! $request->hasValidSignature() => 'This renewal link has expired or is not valid. Enter your email below and we will send you a new one.',
             ! Product::renewalWindowOpen() => 'The January renewal offer is open from January 1 to 31, 2027.',
-            $order->isPaid() && $order->product?->slug === 'holiday-member' && ! $order->canRenew() => 'This membership has already been renewed for 2027. Thank you!',
+            $order->isPaid() && $order->isHolidayMember() && ! $order->canRenew() => 'This membership has already been renewed for 2027. Thank you!',
             ! $order->canRenew() => 'This link is not for a December Holiday Membership.',
             default => null,
         };

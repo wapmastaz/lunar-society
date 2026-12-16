@@ -7,6 +7,7 @@ use App\Jobs\SubscribeToBeehiiv;
 use App\Mail\OrderConfirmation;
 use App\Mail\SaleNotification;
 use App\Models\Order;
+use App\Services\Contest;
 use App\Services\Registry;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\Mail;
  */
 class CompleteOrder
 {
-    public function __construct(protected Registry $registry) {}
+    public function __construct(protected Registry $registry, protected Contest $contest) {}
 
     /**
      * @param  array<string, mixed>  $session  Checkout Session object from Stripe.
@@ -75,6 +76,14 @@ class CompleteOrder
                 $this->registry->assignSlot($order);
             }
 
+            if ($order->isMemberRecord()) {
+                $order->assignMemberNumber();
+            }
+
+            if ($order->isContest()) {
+                $this->contest->confirm($order);
+            }
+
             // Luna Bucks scrip numbers run LS-000001 and up, in payment order.
             if ($order->product?->slug === 'luna-bucks' && ! $order->luna_serial) {
                 $last = Order::query()->lockForUpdate()->max('luna_serial');
@@ -95,6 +104,10 @@ class CompleteOrder
             // Newsletter only for buyers who ticked the permission box.
             if ($order->marketing_opt_in) {
                 SubscribeToBeehiiv::dispatch($order->email);
+            }
+
+            if ($order->contestPlayer && $order->contestPlayer->paidOrders()->count() === 1) {
+                $this->contest->awardReferrals($order->contestPlayer);
             }
         }
 

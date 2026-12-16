@@ -242,6 +242,8 @@ class Registry
      */
     public function expireHolds(): int
     {
+        app(Contest::class)->expireHolds();
+
         return Order::query()
             ->where('status', OrderStatus::Pending)
             ->where('hold_expires_at', '<=', now())

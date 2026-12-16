@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\CompleteOrder;
 use App\Enums\OrderStatus;
 use App\Models\Order;
+use App\Services\Contest;
 use App\Services\Stripe;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -17,7 +18,7 @@ use Illuminate\Support\Arr;
  */
 class StripeWebhookController extends Controller
 {
-    public function __invoke(Request $request, Stripe $stripe, CompleteOrder $complete): Response
+    public function __invoke(Request $request, Stripe $stripe, CompleteOrder $complete, Contest $contest): Response
     {
         if (! $stripe->verifyWebhook($request->getContent(), $request->header('Stripe-Signature'))) {
             return response('invalid signature', 400);
@@ -28,7 +29,7 @@ class StripeWebhookController extends Controller
 
         match (Arr::get($event, 'type')) {
             'checkout.session.completed', 'checkout.session.async_payment_succeeded' => $this->paid($object, $complete),
-            'charge.refunded' => $this->refunded($object),
+            'charge.refunded' => $this->refunded($object, $contest),
             default => null,
         };
 
@@ -52,7 +53,7 @@ class StripeWebhookController extends Controller
      *
      * @param  array<string, mixed>  $charge
      */
-    protected function refunded(array $charge): void
+    protected function refunded(array $charge, Contest $contest): void
     {
         $intent = Arr::get($charge, 'payment_intent');
         $order = $intent ? Order::firstWhere('stripe_payment_intent_id', $intent) : null;
@@ -66,5 +67,7 @@ class StripeWebhookController extends Controller
             'refunded_at' => now(),
             'slot_number' => null,
         ]);
+
+        $contest->release($order);
     }
 }

@@ -15,6 +15,9 @@
                     <flux:sidebar.item icon="clipboard-document-list" :href="route('admin.orders')" :current="request()->routeIs('admin.orders')" wire:navigate>
                         Orders
                     </flux:sidebar.item>
+                    <flux:sidebar.item icon="map" :href="route('admin.contest')" :current="request()->routeIs('admin.contest')" wire:navigate>
+                        Moon Base Contest
+                    </flux:sidebar.item>
                     <flux:sidebar.item icon="arrow-down-tray" :href="route('admin.exports.engraving')">
                         Engraving CSV
                     </flux:sidebar.item>

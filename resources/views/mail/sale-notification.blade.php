@@ -14,6 +14,12 @@ A payment just came in and has been sorted into its class automatically. The buy
 @if ($order->product?->slug === 'moon-acreage')
 - **Moon Acreage:** email the buyer their four lots' verified information
 @endif
+@if ($order->isContest())
+- **Moon Base Contest:** {{ $order->contest_selections }} {{ str('selection')->plural((int) $order->contest_selections) }}, ${{ number_format($order->contestCents() / 100, 2) }} (${{ number_format($order->contest_selections * config('contest.fund_per_selection_cents') / 100) }} to the Fund)
+@endif
+@if ($order->memberNumberLabel())
+- **Membership number:** {{ $order->memberNumberLabel() }}
+@endif
 @if ($order->lunaSerialLabel())
 - **Luna Bucks serial:** {{ $order->lunaSerialLabel() }}
 @endif

@@ -104,11 +104,13 @@ new #[Title('Orders')] class extends Component {
 
     public function markRefunded(int $id): void
     {
-        Order::findOrFail($id)->update([
+        $order = Order::findOrFail($id);
+        $order->update([
             'status' => OrderStatus::Refunded,
             'refunded_at' => now(),
             'slot_number' => null,
         ]);
+        app(\App\Services\Contest::class)->release($order);
 
         unset($this->stats);
         Flux::toast(text: 'Marked as refunded. Remember to issue the refund in Stripe (or PayPal for older orders) too.');

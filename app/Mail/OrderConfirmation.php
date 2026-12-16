@@ -22,6 +22,7 @@ class OrderConfirmation extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         $subject = match (true) {
+            $this->order->isContest() => "Congratulations! You're a Moon Base Contest player",
             $this->order->isFounder() => "Welcome to the Frontier, Founder {$this->order->slotLabel()}! Your Lunar Society Network confirmation",
             $this->order->product?->slug === 'holiday-member' => 'Welcome! Your December Holiday Membership',
             $this->order->product?->slug === 'luna-bucks' => 'Your '.number_format((int) config('lunar.luna_bucks_offer.bucks')).' Luna Bucks and complimentary membership',
@@ -45,6 +46,7 @@ class OrderConfirmation extends Mailable implements ShouldQueue
     public function content(): Content
     {
         return new Content(markdown: match (true) {
+            $this->order->isContest() => 'mail.contest-confirmation',
             $this->order->isFounder() => 'mail.founder-welcome',
             $this->isMemberEcard() => 'mail.member-ecard',
             default => 'mail.souvenir-receipt',

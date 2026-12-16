@@ -57,6 +57,13 @@ class Stripe
         $item = $order->amount_cents - $fee;
         $lines = [];
 
+        // Join and play: the membership and the contest entry are separate lines.
+        if ($order->contestMembership && $order->contest_membership_cents > 0) {
+            $lines[] = $this->line($currency, mb_substr(config('lunar.brand').': '.$order->contestMembership->name, 0, 250), $order->contest_membership_cents);
+            $item -= $order->contest_membership_cents;
+            $name = 'Moon Base Contest: '.$order->contest_selections.' '.str('selection')->plural((int) $order->contest_selections);
+        }
+
         if ($item > 0) {
             $lines[] = $this->line($currency, mb_substr(config('lunar.brand').': '.$name, 0, 250), $item, $order->purchase_note);
         }
@@ -113,6 +120,21 @@ class Stripe
                 'product_data' => $product,
             ],
         ];
+    }
+
+    /**
+     * Refund part or all of a payment.
+     *
+     * @param  array<string, string>  $metadata
+     * @return array<string, mixed>
+     */
+    public function refund(string $paymentIntent, int $cents, array $metadata = []): array
+    {
+        return $this->client()->asForm()->post('/refunds', [
+            'payment_intent' => $paymentIntent,
+            'amount' => $cents,
+            'metadata' => $metadata,
+        ])->throw()->json();
     }
 
     /**

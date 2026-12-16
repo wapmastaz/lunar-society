@@ -61,7 +61,14 @@ new #[Layout('layouts::site')] #[Title('Your order')] class extends Component {
         </x-claim-shell>
     @else
         <div class="mx-auto max-w-2xl px-4 py-20 text-center sm:px-6">
-            @if ($order->isPaid())
+            @if ($order->isPaid() && $order->contestPlayer)
+                <h1 class="font-display text-5xl text-white">You're in the game!</h1>
+                <p class="mt-4 text-zinc-200">Congratulations on becoming a player in the Virtual Moon Base Contest. Your confirmation is on its way to <strong>{{ $order->email }}</strong>.</p>
+                @if ($order->contestPlayer->credits() > 0)
+                    <p class="mt-2 text-zinc-300">You have {{ $order->contestPlayer->credits() }} {{ str('selection')->plural($order->contestPlayer->credits()) }} left to pick.</p>
+                @endif
+                <flux:button :href="$order->contestPlayer->dashboardUrl()" variant="primary" class="mt-7 h-11 px-6">Go to my player page</flux:button>
+            @elseif ($order->isPaid())
                 <h1 class="font-display text-5xl text-white">Thank you for your order!</h1>
                 <p class="mt-4 text-zinc-200">Your {{ $order->itemLabel() }} order is confirmed. A receipt is on its way to <strong>{{ $order->email }}</strong>.</p>
             @elseif ($order->status === OrderStatus::Pending)
@@ -71,7 +78,11 @@ new #[Layout('layouts::site')] #[Title('Your order')] class extends Component {
                 <h1 class="font-display text-4xl text-white">This order is not active</h1>
                 <p class="mt-4 text-zinc-300">
                     The reservation {{ $order->status === OrderStatus::Refunded ? 'was refunded' : 'expired before payment' }}.
-                    <a href="{{ route('claim') }}" class="text-gold underline">Claim a new slot</a>.
+                    @if ($order->contest_player_id)
+                        <a href="{{ route('moonbase') }}" class="text-gold underline">Back to the Moon Base Contest</a>.
+                    @else
+                        <a href="{{ route('claim') }}" class="text-gold underline">Claim a new slot</a>.
+                    @endif
                 </p>
             @endif
         </div>

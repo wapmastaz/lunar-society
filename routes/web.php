@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\ContestMapController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\RenewalController;
 use App\Http\Controllers\StripeWebhookController;
@@ -27,6 +28,12 @@ Route::view('privacy', 'site.privacy')->name('privacy');
 Route::view('disclaimer', 'site.disclaimer')->name('disclaimer');
 Route::view('fallen-astronauts-fund', 'site.fallen-astronauts-fund')->name('fund');
 
+// Virtual Moon Base Contest
+Route::livewire('moonbase', 'pages::moonbase')->name('moonbase');
+Route::view('moonbase/rules', 'site.moonbase-rules')->name('moonbase.rules');
+Route::get('moonbase/map.json', ContestMapController::class)->middleware('throttle:120,1')->name('moonbase.map');
+Route::livewire('moonbase/me/{player}', 'pages::moonbase-player')->middleware('signed')->name('moonbase.player');
+
 // Stripe Checkout
 Route::post('checkout/{order}', [CheckoutController::class, 'start'])->middleware('throttle:30,1')->name('checkout.start');
 Route::get('checkout/{order}/return', [CheckoutController::class, 'return'])->name('checkout.return');
@@ -39,6 +46,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('admin/exports/engraving.csv', [ExportController::class, 'engraving'])->name('admin.exports.engraving');
     Route::get('admin/exports/shipping.csv', [ExportController::class, 'shipping'])->name('admin.exports.shipping');
     Route::get('admin/exports/contacts.csv', [ExportController::class, 'contacts'])->name('admin.exports.contacts');
+    Route::livewire('admin/contest', 'pages::admin.contest')->name('admin.contest');
+    Route::get('admin/exports/contest-players.csv', [ExportController::class, 'contestPlayers'])->name('admin.exports.contest-players');
+    Route::get('admin/exports/contest-selections.csv', [ExportController::class, 'contestSelections'])->name('admin.exports.contest-selections');
 });
 
 require __DIR__.'/settings.php';

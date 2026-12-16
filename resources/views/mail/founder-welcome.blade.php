@@ -11,6 +11,9 @@ Welcome to {{ config('lunar.brand') }}! Your name is now reserved on the Founder
 
 - **Name for the plaque:** {{ $order->plaque_name }}
 - **Founder number:** {{ $order->slotLabel() }} of 1,000 ({{ $order->tier->name }})
+@if ($order->member_number)
+- **Membership number:** {{ $order->memberNumberLabel() }}
+@endif
 - **Plaque:** {{ config('lunar.plaque_size') }} {{ config('lunar.plaque_material') }}
 
 Spotted a typo? Reply to this email before **{{ $order->locks_at?->timezone('America/New_York')->format('F j, Y \a\t g:i A T') }}**. After that the name is locked for engraving.

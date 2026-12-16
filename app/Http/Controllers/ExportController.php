@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ContestPlayer;
+use App\Models\ContestSelection;
 use App\Models\Order;
 use Illuminate\Support\Arr;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -76,6 +78,7 @@ class ExportController extends Controller
                     $name,
                     $o->email,
                     $o->phone,
+                    $o->memberNumberLabel(),
                     $o->itemLabel(),
                     number_format($o->amount_cents / 100, 2, '.', ''),
                     $o->list_name ?? $o->plaque_name,
@@ -88,7 +91,55 @@ class ExportController extends Controller
                 ];
             });
 
-        return $this->csv('contacts', ['Paid at', 'Name', 'Email', 'Phone', 'Offering', 'Amount (USD)', 'Name on list or plaque', 'Address', 'City', 'State', 'Postal code', 'Country', 'Newsletter opt-in'], $rows->all());
+        return $this->csv('contacts', ['Paid at', 'Name', 'Email', 'Phone', 'Membership number', 'Offering', 'Amount (USD)', 'Name on list or plaque', 'Address', 'City', 'State', 'Postal code', 'Country', 'Newsletter opt-in'], $rows->all());
+    }
+
+    /**
+     * Moon Base Contest players: who they are, who referred them, and what they hold.
+     */
+    public function contestPlayers(): StreamedResponse
+    {
+        $rows = ContestPlayer::query()->with('referrer')->withCount(['selections', 'referrals'])->orderBy('id')->get()
+            ->map(fn (ContestPlayer $p) => [
+                $p->created_at?->toDateTimeString(),
+                $p->full_name,
+                $p->email,
+                $p->memberNumberLabel(),
+                $p->phone,
+                $p->address,
+                $p->gender,
+                $p->age,
+                $p->occupation,
+                (int) $p->paidOrders()->sum('contest_selections') + $p->referral_awards,
+                $p->selections_count,
+                $p->referral_code,
+                $p->referrer?->referral_code,
+                $p->referrals_count,
+                $p->referral_awards,
+                $p->marketing_opt_in ? 'yes' : 'no',
+                $p->isActive() ? 'yes' : 'no',
+            ]);
+
+        return $this->csv('contest-players', ['Registered', 'Name', 'Email', 'Membership number', 'Phone', 'Address', 'Gender', 'Age', 'Occupation', 'Selections owned', 'Quadrants picked', 'Referral code', 'Referred by', 'Players referred', 'Free selections earned', 'Newsletter opt-in', 'Paid'], $rows->all());
+    }
+
+    /**
+     * Every reserved quadrant and its player.
+     */
+    public function contestSelections(): StreamedResponse
+    {
+        $rows = ContestSelection::query()->with('player')->orderBy('quadrant')->get()
+            ->map(fn (ContestSelection $s) => [
+                $s->label(),
+                $s->status,
+                $s->source,
+                $s->player->full_name,
+                $s->player->email,
+                $s->player->memberNumberLabel(),
+                $s->created_at->toDateTimeString(),
+            ]);
+
+        return $this->csv('contest-selections', ['Quadrant', 'Status', 'Source', 'Player', 'Email', 'Membership number', 'Picked at'], $rows->all());
     }
 
     /**

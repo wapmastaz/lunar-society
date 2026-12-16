@@ -44,8 +44,16 @@ use Illuminate\Support\Str;
  * @property int|null $renews_order_id
  * @property Carbon|null $renewal_offer_sent_at
  * @property int|null $luna_serial
+ * @property int|null $member_number
+ * @property int|null $contest_player_id
+ * @property int|null $contest_selections
+ * @property int|null $contest_membership_product_id
+ * @property int $contest_membership_cents
+ * @property Carbon|null $contest_refunded_at
  * @property-read Tier|null $tier
  * @property-read Product|null $product
+ * @property-read ContestPlayer|null $contestPlayer
+ * @property-read Product|null $contestMembership
  */
 class Order extends Model
 {
@@ -67,6 +75,7 @@ class Order extends Model
             'locks_at' => 'datetime',
             'refunded_at' => 'datetime',
             'renewal_offer_sent_at' => 'datetime',
+            'contest_refunded_at' => 'datetime',
         ];
     }
 
@@ -100,6 +109,24 @@ class Order extends Model
     }
 
     /**
+     * @return BelongsTo<ContestPlayer, $this>
+     */
+    public function contestPlayer(): BelongsTo
+    {
+        return $this->belongsTo(ContestPlayer::class);
+    }
+
+    /**
+     * The membership bought together with a contest entry ("join and play").
+     *
+     * @return BelongsTo<Product, $this>
+     */
+    public function contestMembership(): BelongsTo
+    {
+        return $this->belongsTo(Product::class, 'contest_membership_product_id');
+    }
+
+    /**
      * @param  Builder<Order>  $query
      */
     public function scopePaid(Builder $query): void
@@ -107,9 +134,89 @@ class Order extends Model
         $query->where('status', OrderStatus::Paid);
     }
 
+    /**
+     * December holiday memberships, bought alone or with a contest entry.
+     *
+     * @param  Builder<Order>  $query
+     */
+    public function scopeHolidayMembers(Builder $query): void
+    {
+        $query->where(fn ($q) => $q
+            ->whereHas('product', fn ($q) => $q->where('slug', 'holiday-member'))
+            ->orWhereHas('contestMembership', fn ($q) => $q->where('slug', 'holiday-member')));
+    }
+
+    public function isHolidayMember(): bool
+    {
+        return $this->product?->slug === 'holiday-member' || $this->contestMembership?->slug === 'holiday-member';
+    }
+
     public function isFounder(): bool
     {
         return $this->tier_id !== null;
+    }
+
+    /** A Moon Base Contest entry package. */
+    public function isContest(): bool
+    {
+        return $this->contest_player_id !== null;
+    }
+
+    /** What the contest part of the order cost, without a join-and-play membership. */
+    public function contestCents(): int
+    {
+        return $this->isContest() ? $this->amount_cents - $this->contest_membership_cents : 0;
+    }
+
+    /**
+     * Makes the buyer a member: a Founder, a membership offering, a lifetime
+     * contribution, or a contest entry that included a membership.
+     */
+    public function isMemberRecord(): bool
+    {
+        return $this->isFounder()
+            || (bool) $this->product?->isMembership()
+            || $this->isLifetime()
+            || $this->contest_membership_product_id !== null;
+    }
+
+    /** "LSN-000123", the number members give to enter the Moon Base Contest. */
+    public function memberNumberLabel(): ?string
+    {
+        return $this->member_number ? self::formatMemberNumber($this->member_number) : null;
+    }
+
+    public static function formatMemberNumber(int $number): string
+    {
+        return sprintf('LSN-%06d', $number);
+    }
+
+    /** "LSN-000123", "lsn 123" or "123" -> 123. */
+    public static function parseMemberNumber(string $input): ?int
+    {
+        $digits = preg_replace('/^\s*LSN[\s-]*/i', '', trim($input));
+
+        return ctype_digit((string) $digits) && (int) $digits > 0 ? (int) $digits : null;
+    }
+
+    /**
+     * Give a paid member order its member number: the one this email already
+     * has, or the next free one. Call inside a transaction.
+     */
+    public function assignMemberNumber(): int
+    {
+        if ($this->member_number) {
+            return $this->member_number;
+        }
+
+        $number = self::query()->whereNotNull('member_number')
+            ->whereRaw('lower(email) = ?', [mb_strtolower($this->email)])
+            ->value('member_number')
+            ?? (int) self::query()->lockForUpdate()->max('member_number') + 1;
+
+        $this->update(['member_number' => $number]);
+
+        return $number;
     }
 
     public function isPaid(): bool
@@ -137,6 +244,10 @@ class Order extends Model
             return ['title' => 'Honorary Lifetime Member', 'file' => 'Honorary-Lifetime-Member'];
         }
 
+        if ($this->contestMembership) {
+            return $this->contestMembership->certificate();
+        }
+
         return $this->product?->certificate();
     }
 
@@ -158,7 +269,7 @@ class Order extends Model
     public function canRenew(): bool
     {
         return $this->isPaid()
-            && $this->product?->slug === 'holiday-member'
+            && $this->isHolidayMember()
             && ! self::query()->paid()->where('renews_order_id', $this->id)->exists();
     }
 
@@ -208,6 +319,13 @@ class Order extends Model
 
         if ($this->purchase_category) {
             return 'Miscellaneous Purchase: '.$this->categoryLabel();
+        }
+
+        if ($this->isContest()) {
+            $n = (int) $this->contest_selections;
+
+            return 'Moon Base Contest: '.$n.' '.str('selection')->plural($n)
+                .($this->contestMembership ? ' + '.$this->contestMembership->name : '');
         }
 
         return $this->product->name ?? 'Order';
