@@ -5,6 +5,7 @@ use App\Http\Controllers\ContestMapController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\RenewalController;
 use App\Http\Controllers\StripeWebhookController;
+use App\Services\Contest;
 use Illuminate\Support\Facades\Route;
 
 // Public site
@@ -30,7 +31,8 @@ Route::view('fallen-astronauts-fund', 'site.fallen-astronauts-fund')->name('fund
 
 // Virtual Moon Base Contest
 Route::livewire('moonbase', 'pages::moonbase')->name('moonbase');
-Route::view('moonbase/rules', 'site.moonbase-rules')->name('moonbase.rules');
+// The draft rules stay private until the game opens.
+Route::get('moonbase/rules', fn () => Contest::isOpen() ? view('site.moonbase-rules') : redirect()->route('moonbase'))->name('moonbase.rules');
 Route::get('moonbase/map.json', ContestMapController::class)->middleware('throttle:120,1')->name('moonbase.map');
 Route::livewire('moonbase/me/{player}', 'pages::moonbase-player')->middleware('signed')->name('moonbase.player');
 

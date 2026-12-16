@@ -17,7 +17,7 @@ use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
-new #[Layout('layouts::site')] #[Title('Win a Trip to the Moon Base: Virtual Moon Base Contest')] class extends Component {
+new #[Layout('layouts::site')] #[Title('The Virtual Moon Base Game')] class extends Component {
     public bool $join = false;
     public string $memberNumber = '';
     public string $email = '';
@@ -184,12 +184,31 @@ new #[Layout('layouts::site')] #[Title('Win a Trip to the Moon Base: Virtual Moo
     $packages = \App\Services\Contest::packages();
     $single = $packages[1] ?? 2500;
     $joinProduct = \App\Services\Contest::joinMembership();
-    $holiday = \App\Models\Product::firstWhere('slug', 'holiday-member');
     $fund = (int) config('contest.fund_per_selection_cents') / 100;
     $total = \App\Services\Contest::totalQuadrants();
 @endphp
 
 <div>
+@if (! $open)
+    {{-- Until the game opens: a short announcement only. Details, rules and prizes come later. --}}
+    <section class="relative overflow-hidden bg-[radial-gradient(ellipse_at_top,_#1a2140_0%,_#070a12_65%)]">
+        <div aria-hidden="true" class="pointer-events-none absolute inset-0">
+            @foreach ([[8, 20, 0], [22, 70, 1.2], [40, 12, 0.6], [62, 30, 2], [78, 64, 0.3], [90, 18, 1.6], [12, 82, 2.4], [52, 86, 0.9]] as [$x, $y, $d])
+                <span class="animate-twinkle absolute size-1 rounded-full bg-white" style="left: {{ $x }}%; top: {{ $y }}%; --twinkle-delay: {{ $d }}s"></span>
+            @endforeach
+        </div>
+        <div class="relative mx-auto max-w-3xl px-4 py-24 text-center sm:px-6 sm:py-32">
+            <x-moon-mark class="mx-auto size-28 shadow-2xl shadow-gold/20 sm:size-36" />
+            <p class="eyebrow mt-10">Coming Soon</p>
+            <h1 class="mt-4 font-display text-5xl leading-[1.05] text-white sm:text-7xl">The Virtual <span class="text-gold-sheen">Moon Base Game!</span></h1>
+            <p class="mx-auto mt-6 max-w-2xl text-lg text-zinc-200 sm:text-xl">The Lunar Society is preparing an exciting new Virtual Moon Base Game, bringing participants together around the future of lunar exploration.</p>
+            <p class="mx-auto mt-4 max-w-2xl text-lg text-zinc-300">Be part of an exciting experience inspired by humanity's vision for the Moon and the future of space.</p>
+            <p class="mx-auto mt-4 max-w-2xl text-zinc-400">More details about participation, membership requirements, contest rules, and prizes will be announced soon.</p>
+            <p class="mt-8 font-display text-3xl text-gold">Stay tuned for updates!</p>
+            <a href="{{ route('souvenirs') }}" class="mt-10 inline-flex items-center gap-2 rounded-xl border border-gold/50 px-6 py-3 font-semibold text-gold-light transition hover:bg-gold/10">Explore Lunar Society memberships <flux:icon.chevron-right class="size-5" /></a>
+        </div>
+    </section>
+@else
     <style>
         @keyframes mb-drift { from { transform: translateY(0) } 50% { transform: translateY(-10px) } to { transform: translateY(0) } }
         @media (prefers-reduced-motion: no-preference) { .mb-drift { animation: mb-drift 7s ease-in-out infinite } }
@@ -295,17 +314,7 @@ new #[Layout('layouts::site')] #[Title('Win a Trip to the Moon Base: Virtual Moo
             <div class="mx-auto max-w-3xl">
                 <h2 id="play-heading" class="text-center font-display text-4xl text-white sm:text-5xl">{{ $open ? 'Register and play' : 'Registration opens soon' }}</h2>
 
-                @if (! $open)
-                    <div class="mt-8 rounded-3xl border border-gold/40 bg-gold/5 p-8 text-center">
-                        <p class="text-lg text-zinc-100">The Moon Base Contest is for members of The Lunar Society. Complete details, the official rules and registration are coming soon. Only <span class="font-bold text-gold">${{ number_format($single / 100) }}</span> per quadrant.</p>
-                        @if ($holiday?->isAvailable())
-                            <p class="mt-4 text-zinc-200">Get ready: join now with our December Holiday Special for only <span class="font-bold text-gold">{{ $holiday->priceLabel() }}</span> through December 31, 2026.</p>
-                            <a href="{{ route('souvenirs.show', $holiday) }}" class="mt-6 inline-flex items-center gap-2 rounded-xl bg-gradient-to-b from-gold-light to-gold px-7 py-3.5 font-bold text-ink shadow-lg shadow-gold/25 transition hover:brightness-110">Join for {{ $holiday->priceLabel() }} <flux:icon.chevron-right class="size-5" /></a>
-                        @else
-                            <a href="{{ route('souvenirs') }}" class="mt-6 inline-flex items-center gap-2 rounded-xl bg-gradient-to-b from-gold-light to-gold px-7 py-3.5 font-bold text-ink shadow-lg shadow-gold/25 transition hover:brightness-110">Become a member <flux:icon.chevron-right class="size-5" /></a>
-                        @endif
-                    </div>
-                @elseif ($this->order)
+                @if ($this->order)
                     <div class="panel mt-8 p-6 sm:p-8">
                         <p class="text-lg text-zinc-100">Your quadrant <span class="font-mono font-bold text-gold">{{ $this->order->contestPlayer?->selections()->where('order_id', $this->order->id)->first()?->label() }}</span> is held for you while you pay.</p>
                         <dl class="mt-4 space-y-1 rounded-xl border border-white/10 p-4 text-sm text-zinc-200">
@@ -433,4 +442,5 @@ new #[Layout('layouts::site')] #[Title('Win a Trip to the Moon Base: Virtual Moo
             The Lunar Society is the sole sponsor of the Virtual Moon Base Contest. The contest is not affiliated with, sponsored or endorsed by NASA or any other government agency, and no endorsement is implied. Entries close {{ \App\Services\Contest::closesAt()->format('F j, Y') }}. Void where prohibited. See the <a href="{{ route('moonbase.rules') }}" class="underline underline-offset-2">official rules</a>.
         </p>
     </div>
+@endif
 </div>

@@ -112,14 +112,15 @@ class ContestTest extends TestCase
         config(['contest.open' => false]);
 
         $this->get('/moonbase')->assertOk()
-            ->assertSee('Win a Trip to')
-            ->assertSee('Registration opens soon')
-            ->assertSee('Join for $19')
-            ->assertSee('moonMap(', false)
-            ->assertSee('not affiliated with, sponsored or endorsed by NASA')
-            ->assertSee('$1,500')
-            ->assertSee('Save $1,000');
-        $this->get('/moonbase/rules')->assertOk()->assertSee('Official Rules')->assertSee('sponsored solely by The Lunar Society');
+            ->assertSee('Coming Soon')
+            ->assertSee('The Virtual')
+            ->assertSee('Moon Base Game!')
+            ->assertSee('More details about participation, membership requirements, contest rules, and prizes will be announced soon.')
+            ->assertSee('Stay tuned for updates!')
+            ->assertDontSee('moonMap(', false)
+            ->assertDontSee('$1,500')
+            ->assertDontSee('Grand Prize');
+        $this->get('/moonbase/rules')->assertRedirect(route('moonbase'));
         $this->get('/moonbase/map.json')->assertOk()->assertJson(['open' => 10000, 'total' => 10000, 'reserved' => []]);
 
         $this->expectException(ContestException::class);
@@ -131,6 +132,10 @@ class ContestTest extends TestCase
         config(['contest.open' => true]);
         Mail::fake();
         $member = $this->member();
+
+        $this->get('/moonbase')->assertOk()->assertSee('Win a Trip to')->assertSee('moonMap(', false)->assertSee('Save $1,000')
+            ->assertSee('not affiliated with, sponsored or endorsed by NASA');
+        $this->get('/moonbase/rules')->assertOk()->assertSee('Official Rules')->assertSee('sponsored solely by The Lunar Society');
 
         // Wrong email for the number.
         Livewire::test('pages::moonbase')
