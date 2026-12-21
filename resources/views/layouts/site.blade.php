@@ -54,6 +54,12 @@
                         @endforeach
                     </nav>
 
+                    @if (config('lunar.fund.donate_url'))
+                        <a href="{{ config('lunar.fund.donate_url') }}" target="_blank" rel="noopener" class="hidden h-10 items-center gap-2 rounded-lg border border-gold/60 px-4 text-sm font-semibold text-gold-light transition hover:bg-gold/10 md:inline-flex">
+                            <flux:icon.heart variant="micro" class="size-4" /> Donate
+                        </a>
+                    @endif
+
                     <flux:button href="{{ route('claim') }}" variant="primary" size="sm" class="ms-auto md:ms-0 md:h-10 md:px-4 md:text-sm">Claim a slot</flux:button>
 
                     <button
@@ -135,6 +141,11 @@
                             <span class="text-gold">{{ number_format(config('lunar.capacity') - app(\App\Services\Registry::class)->claimedTotal()) }}</span> of {{ number_format(config('lunar.capacity')) }} slots left
                         </p>
                         <flux:button href="{{ route('claim') }}" variant="primary" icon:trailing="arrow-right" class="h-12 w-full text-base">Claim your Founder slot</flux:button>
+                        @if (config('lunar.fund.donate_url'))
+                            <a href="{{ config('lunar.fund.donate_url') }}" target="_blank" rel="noopener" class="flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-gold/60 text-base font-semibold text-gold-light transition hover:bg-gold/10">
+                                <flux:icon.heart variant="micro" class="size-5" /> Donate to the Fund
+                            </a>
+                        @endif
                         <a href="mailto:{{ config('lunar.email') }}" class="block text-center text-sm text-zinc-400 hover:text-white">{{ config('lunar.email') }}</a>
                     </div>
                 </div>
