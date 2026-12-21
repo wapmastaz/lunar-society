@@ -232,7 +232,7 @@ new #[Layout('layouts::site')] #[Title('The Virtual Moon Base Game')] class exte
                     </a>
                     <a href="#map" class="inline-flex items-center gap-2 rounded-xl border border-white/20 px-6 py-3.5 font-semibold text-white hover:bg-white/5">Explore the map</a>
                 </div>
-                <p class="mt-5 text-sm text-zinc-400">You need skill, luck, timing and strategy. Each zone can only be held by one player.</p>
+                <p class="mt-5 text-sm text-zinc-400">Timing and strategy matter: the best zones go first. Each zone can only be held by one player.</p>
             </div>
             <div class="mb-drift mx-auto w-full max-w-sm">
                 <x-moon-mark class="aspect-square w-full shadow-2xl shadow-gold/20" />
