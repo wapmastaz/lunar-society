@@ -146,6 +146,9 @@ return [
         'donate_url' => env('LUNAR_FUND_DONATE_URL', 'https://gofund.me/724b2a8b7'),
     ],
 
+    // TikTok Pixel for the public site. Only loads in production. Empty turns it off.
+    'tiktok_pixel_id' => env('TIKTOK_PIXEL_ID', 'DCKPB43C77U4T9CAVBN0'),
+
     // The Space Jewelry Collection. Empty: emails say it is coming soon.
     'jewelry_url' => env('LUNAR_JEWELRY_URL'),
 

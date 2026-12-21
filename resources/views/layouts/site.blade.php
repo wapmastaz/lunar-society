@@ -19,6 +19,7 @@
         @include('partials.head', ['title' => $title, 'forceDark' => true])
         <meta name="description" content="Put your name on the Founders Plaque of {{ config('lunar.brand') }}. Only 1,000 names. An independent project of the {{ config('lunar.podcast') }} podcast.">
         <meta name="csrf-token" content="{{ csrf_token() }}">
+        @include('partials.tiktok-pixel')
         {{-- Opt in to scroll reveals; unhide everything if app.js never runs. --}}
         <script>
             document.documentElement.classList.add('reveal-ready');
