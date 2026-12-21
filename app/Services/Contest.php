@@ -112,6 +112,18 @@ class Contest
     }
 
     /**
+     * December Holiday members must take the January renewal to play once the December offer has ended.
+     */
+    public function ensureMembershipCurrent(Order $member): void
+    {
+        if ($member->isHolidayMember() && $member->canRenew() && ! Product::holidayOfferOpen()) {
+            $price = (int) config('lunar.holiday_offer.renewal_price');
+
+            throw new ContestException('Your December Holiday Membership needs its $'.$price.' renewal for 2027 to play. Use the renewal link emailed to you, or ask us for a new one.');
+        }
+    }
+
+    /**
      * The paid member order behind a membership number, if the email matches it.
      */
     public function findMember(string $number, string $email): ?Order
@@ -143,6 +155,10 @@ class Contest
 
         if (! $member && ! $membership) {
             throw new ContestException('Please enter a valid membership number, or join The Lunar Society with your entry.');
+        }
+
+        if ($member) {
+            $this->ensureMembershipCurrent($member);
         }
 
         $price = self::packagePrice($data['package']) ?? throw new ContestException('Please choose a package.');
@@ -189,6 +205,10 @@ class Contest
 
         if (! $player->isActive()) {
             throw new ContestException('Your first entry has not been paid yet.');
+        }
+
+        if ($player->memberOrder) {
+            $this->ensureMembershipCurrent($player->memberOrder);
         }
 
         return Order::create([

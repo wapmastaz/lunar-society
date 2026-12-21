@@ -320,4 +320,30 @@ class ContestTest extends TestCase
         $this->assertSame(2500000, Contest::cashPrizeCents(5000));
         $this->assertSame(13, Contest::acresPerQuadrant());
     }
+
+    public function test_holiday_members_must_renew_to_play_after_december(): void
+    {
+        Mail::fake();
+        config(['contest.open' => true]);
+        $holiday = Order::create(['product_id' => Product::firstWhere('slug', 'holiday-member')->id, 'status' => OrderStatus::Paid, 'amount_cents' => 1900, 'email' => 'hol@example.test', 'paid_at' => now()]);
+        $this->artisan('lunar:assign-member-numbers');
+        $holiday = $holiday->fresh();
+
+        // Still December: they can play.
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-28', 'America/New_York'));
+        $this->assertNotNull($this->register(['member_order' => $holiday, 'email' => 'hol@example.test']));
+
+        // January, not renewed: refused with the renewal price.
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-05', 'America/New_York'));
+        try {
+            $this->register(['member_order' => $holiday, 'email' => 'hol@example.test', 'quadrant' => 43]);
+            $this->fail('Expected the unrenewed holiday member to be refused.');
+        } catch (ContestException $e) {
+            $this->assertStringContainsString('$49 renewal', $e->getMessage());
+        }
+
+        // Renewed: they can play.
+        Order::create(['product_id' => Product::firstWhere('slug', 'holiday-renewal')->id, 'status' => OrderStatus::Paid, 'amount_cents' => 4900, 'email' => 'hol@example.test', 'paid_at' => now(), 'renews_order_id' => $holiday->id]);
+        $this->assertNotNull($this->register(['member_order' => $holiday->fresh(), 'email' => 'hol@example.test', 'quadrant' => 44]));
+    }
 }
