@@ -14,7 +14,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-new #[Layout('layouts::site')] #[Title('My Moon Base Contest quadrants')] class extends Component {
+new #[Layout('layouts::site')] #[Title('My Moon Base Contest zones')] class extends Component {
     #[Locked]
     public ContestPlayer $player;
 
@@ -53,7 +53,7 @@ new #[Layout('layouts::site')] #[Title('My Moon Base Contest quadrants')] class 
     public function review(): void
     {
         $this->validate(['quadrant' => ['required', 'integer', 'min:1', 'max:'.Contest::openQuadrants()]], [
-            'quadrant.required' => 'Choose an available quadrant on the map, or type its number.',
+            'quadrant.required' => 'Choose an available zone on the map, or type its number.',
         ]);
 
         $this->confirming = true;
@@ -106,7 +106,7 @@ new #[Layout('layouts::site')] #[Title('My Moon Base Contest quadrants')] class 
             <p class="mt-2 text-zinc-300">Membership number {{ $player->memberNumberLabel() ?? 'pending' }}</p>
         </div>
         <dl class="grid grid-cols-2 gap-3 text-center">
-            <div class="panel px-6 py-4"><dt class="text-xs uppercase tracking-wide text-zinc-400">Quadrants</dt><dd class="font-display text-4xl text-white">{{ $this->selections->count() }}</dd></div>
+            <div class="panel px-6 py-4"><dt class="text-xs uppercase tracking-wide text-zinc-400">Zones</dt><dd class="font-display text-4xl text-white">{{ $this->selections->count() }}</dd></div>
             <div class="panel border-gold/40 px-6 py-4"><dt class="text-xs uppercase tracking-wide text-zinc-400">Left to pick</dt><dd class="font-display text-4xl text-gold">{{ $this->credits }}</dd></div>
         </dl>
     </div>
@@ -120,14 +120,14 @@ new #[Layout('layouts::site')] #[Title('My Moon Base Contest quadrants')] class 
 
         <div class="space-y-6">
             @if (! $open)
-                <div class="panel p-6 text-zinc-300">The contest is not open for picks right now. Your quadrants are safe.</div>
+                <div class="panel p-6 text-zinc-300">The contest is not open for picks right now. Your zones are safe.</div>
             @elseif ($this->credits > 0)
                 <div class="panel p-6">
-                    <h2 class="text-xl font-semibold text-white">Pick a quadrant</h2>
-                    <p class="mt-1 text-sm text-zinc-300">Click an available quadrant on the map, or type its number. Picks are final.</p>
+                    <h2 class="text-xl font-semibold text-white">Pick a zone</h2>
+                    <p class="mt-1 text-sm text-zinc-300">Click an available zone on the map, or type its number. Picks are final.</p>
                     @if (! $confirming)
                         <form wire:submit="review" class="mt-4 space-y-4" novalidate>
-                            <flux:input wire:model.live="quadrant" type="number" min="1" max="{{ \App\Services\Contest::openQuadrants() }}" label="Quadrant number" icon="map-pin" />
+                            <flux:input wire:model.live="quadrant" type="number" min="1" max="{{ \App\Services\Contest::openQuadrants() }}" label="Zone number" icon="map-pin" />
                             <flux:button type="submit" variant="primary" class="w-full">Review my pick</flux:button>
                         </form>
                     @else
@@ -145,7 +145,7 @@ new #[Layout('layouts::site')] #[Title('My Moon Base Contest quadrants')] class 
 
             @if ($open)
                 <div class="panel p-6">
-                    <h2 class="text-xl font-semibold text-white">Get more quadrants</h2>
+                    <h2 class="text-xl font-semibold text-white">Get more zones</h2>
                     @if ($this->order)
                         <p class="mt-2 text-sm text-zinc-300">{{ $this->order->itemLabel() }}</p>
                         <x-stripe-pay-button :order="$this->order" class="mt-4" />
@@ -173,7 +173,7 @@ new #[Layout('layouts::site')] #[Title('My Moon Base Contest quadrants')] class 
             </div>
 
             <div class="panel p-6">
-                <h2 class="text-xl font-semibold text-white">My quadrants</h2>
+                <h2 class="text-xl font-semibold text-white">My zones</h2>
                 @if ($this->selections->isEmpty())
                     <p class="mt-2 text-sm text-zinc-400">None yet.</p>
                 @else
@@ -187,5 +187,5 @@ new #[Layout('layouts::site')] #[Title('My Moon Base Contest quadrants')] class 
         </div>
     </div>
 
-    <p class="mt-10 text-xs text-zinc-500">Keep this page private: anyone with the link can pick quadrants for you. Need a new link? Ask on the <a href="{{ route('moonbase') }}" class="underline">contest page</a>. <a href="{{ route('moonbase.rules') }}" class="underline">Official rules</a>.</p>
+    <p class="mt-10 text-xs text-zinc-500">Keep this page private: anyone with the link can pick zones for you. Need a new link? Ask on the <a href="{{ route('moonbase') }}" class="underline">contest page</a>. <a href="{{ route('moonbase.rules') }}" class="underline">Official rules</a>.</p>
 </div>

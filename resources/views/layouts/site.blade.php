@@ -172,6 +172,9 @@
                         <a href="{{ route('faq') }}" class="hover:text-white">FAQ</a>
                         <a href="{{ route('supporters') }}" class="hover:text-white">Members lists</a>
                         <a href="{{ route('fund') }}" class="hover:text-white">Fallen Astronauts Fund</a>
+                        @if (config('lunar.fund.donate_url'))
+                            <a href="{{ config('lunar.fund.donate_url') }}" target="_blank" rel="noopener" class="hover:text-white">Donate to the Fund</a>
+                        @endif
                         <a href="{{ route('moonbase') }}" class="hover:text-white">Moon Base Game</a>
                     </nav>
                 </div>

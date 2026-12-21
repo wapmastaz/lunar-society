@@ -79,7 +79,6 @@ new #[Title('Moon Base Contest')] class extends Component {
     $s = $this->stats;
     $min = $s['minimum'];
     $playerPct = min(100, (int) round($s['players'] / max(1, $min['players']) * 100));
-    $centsPct = min(100, (int) round($s['cents'] / max(1, $min['cents']) * 100));
 @endphp
 
 <div class="space-y-6">
@@ -116,16 +115,15 @@ new #[Title('Moon Base Contest')] class extends Component {
             <flux:heading size="lg">{{ $s['reached'] ? 'Reached' : 'Not yet' }}</flux:heading>
             <div class="text-xs text-zinc-500">{{ $playerPct }}% of {{ number_format($min['players']) }} players</div>
             <div class="h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700"><div class="h-full bg-amber-500" style="width: {{ $playerPct }}%"></div></div>
-            <div class="text-xs text-zinc-500">{{ $centsPct }}% of ${{ number_format($min['cents'] / 100) }}</div>
-            <div class="h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700"><div class="h-full bg-amber-500" style="width: {{ $centsPct }}%"></div></div>
+            <div class="text-xs text-zinc-500">Cash prize now: ${{ number_format($s['prize_cents'] / 100) }}</div>
         </flux:card>
     </div>
 
     <div class="flex flex-col gap-3 sm:flex-row">
-        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Quadrant number, name or email" class="sm:max-w-xs" clearable />
+        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Zone number, name or email" class="sm:max-w-xs" clearable />
         <flux:spacer />
         <flux:button :href="route('admin.exports.contest-players')" icon="users" size="sm">Players CSV</flux:button>
-        <flux:button :href="route('admin.exports.contest-selections')" icon="map-pin" size="sm">Quadrants CSV</flux:button>
+        <flux:button :href="route('admin.exports.contest-selections')" icon="map-pin" size="sm">Zones CSV</flux:button>
         <flux:modal.trigger name="refund-all">
             <flux:button icon="arrow-uturn-left" size="sm" variant="danger">Refund all entries</flux:button>
         </flux:modal.trigger>
@@ -134,7 +132,7 @@ new #[Title('Moon Base Contest')] class extends Component {
     <div class="grid gap-6 lg:grid-cols-[2fr_1fr]">
         <flux:table :paginate="$this->selections">
             <flux:table.columns>
-                <flux:table.column>Quadrant</flux:table.column>
+                <flux:table.column>Zone</flux:table.column>
                 <flux:table.column>Player</flux:table.column>
                 <flux:table.column>Status</flux:table.column>
                 <flux:table.column>Picked</flux:table.column>
@@ -157,7 +155,7 @@ new #[Title('Moon Base Contest')] class extends Component {
                     </flux:table.row>
                 @empty
                     <flux:table.row>
-                        <flux:table.cell colspan="4" class="text-center">No quadrants picked yet.</flux:table.cell>
+                        <flux:table.cell colspan="4" class="text-center">No zones picked yet.</flux:table.cell>
                     </flux:table.row>
                 @endforelse
             </flux:table.rows>
@@ -179,7 +177,7 @@ new #[Title('Moon Base Contest')] class extends Component {
     <flux:modal name="refund-all" class="md:w-[28rem]">
         <form wire:submit="refundAll" class="space-y-5">
             <flux:heading size="lg">Refund every contest entry?</flux:heading>
-            <flux:text>This refunds the contest part of every paid entry through Stripe and clears every quadrant from the map. Memberships bought together with an entry are not refunded. It cannot be undone.</flux:text>
+            <flux:text>This refunds the contest part of every paid entry through Stripe and clears every zone from the map. Memberships bought together with an entry are not refunded. It cannot be undone.</flux:text>
             <flux:input wire:model="refundConfirm" label="Type REFUND ALL to confirm" autocomplete="off" />
             <div class="flex justify-end gap-2">
                 <flux:modal.close><flux:button variant="ghost">Cancel</flux:button></flux:modal.close>

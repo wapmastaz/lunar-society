@@ -191,7 +191,7 @@ export default function moonMap(config) {
         },
 
         label(q) {
-            return 'Q-' + String(q).padStart(5, '0');
+            return 'Z-' + String(q).padStart(5, '0');
         },
 
         hoverText() {

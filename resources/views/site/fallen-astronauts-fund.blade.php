@@ -32,6 +32,22 @@
             <p>We will share more about our charity project as it grows. In time, we expect it to become a 501(c)(3) nonprofit organization.</p>
         </div>
 
+        <div class="mt-14 space-y-5 text-lg leading-relaxed text-zinc-300" data-reveal>
+            <h2 class="font-display text-3xl text-white">Why we created it</h2>
+            <p>The Lunar Society is raising money for the Fallen Astronauts Educational Fund. It would support the children of astronauts who die on future space missions with school, help keep their parents' memories and achievements alive, and cover other needs not met by other benefits.</p>
+            <h2 class="pt-4 font-display text-3xl text-white">How you can contribute</h2>
+            <p>You can give directly through our fundraiser, even a small gift helps build support for the next generation. You can also share the fundraiser with friends who care about space exploration, or support the Fund through our memberships and contributions.</p>
+        </div>
+
+        @if ($fund['donate_url'])
+            <div class="mt-10 text-center" data-reveal>
+                <a href="{{ $fund['donate_url'] }}" target="_blank" rel="noopener" class="inline-flex items-center gap-3 rounded-xl bg-gradient-to-b from-gold-light to-gold px-8 py-4 text-lg font-bold text-ink shadow-lg shadow-gold/20 transition hover:brightness-110">
+                    Donate now <flux:icon.arrow-top-right-on-square class="size-5" />
+                </a>
+                <p class="mt-3 text-sm text-zinc-400">Opens our fundraiser page in a new tab.</p>
+            </div>
+        @endif
+
         <div class="mt-12 text-center" data-reveal>
             <a href="{{ route('souvenirs') }}" class="inline-flex items-center gap-3 rounded-xl bg-gradient-to-b from-gold-light to-gold px-8 py-4 text-lg font-bold text-ink shadow-lg shadow-gold/20 transition hover:brightness-110">
                 Support the Fund: see our contributions <flux:icon.chevron-right class="size-5" />

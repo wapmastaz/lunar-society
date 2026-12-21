@@ -7,8 +7,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Taken quadrants for the Moon Base Contest map. Briefly cached; every pick
- * is checked again on the server, so a stale map can't double-book a quadrant.
+ * Taken zones for the Moon Base Contest map. Briefly cached; every pick
+ * is checked again on the server, so a stale map can't double-book a zone.
  */
 class ContestMapController extends Controller
 {

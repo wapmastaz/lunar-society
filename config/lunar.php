@@ -143,6 +143,7 @@ return [
         'share_percent' => 5,
         'account_threshold' => 500,
         'plateau' => 20000,
+        'donate_url' => env('LUNAR_FUND_DONATE_URL', 'https://gofund.me/724b2a8b7'),
     ],
 
     // The Space Jewelry Collection. Empty: emails say it is coming soon.

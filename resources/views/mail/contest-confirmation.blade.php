@@ -9,13 +9,13 @@
 
 Dear {{ \Illuminate\Support\Str::before($player->full_name, ' ') ?: 'player' }},
 
-You are now a player in one of the most unique games in the world: the **Virtual Moon Base Contest**. Pick the quadrant closest to where the official Moon Base will be built, and you could win our Grand Prize.
+You are now a player in one of the most unique games in the world: the **Virtual Moon Base Contest**. Pick the zone closest to where the official Moon Base will be built, and you could win our Grand Prize.
 
 <x-mail::panel>
 **Your entry:** {{ $order->contest_selections }} {{ str('selection')->plural((int) $order->contest_selections) }} ({{ '$'.number_format($order->contestCents() / 100, 2) }})<br>
 **Membership number:** {{ $player->memberNumberLabel() ?? $order->memberNumberLabel() }}<br>
 @if ($picked->isNotEmpty())
-**Your quadrant{{ $picked->count() > 1 ? 's' : '' }}:** {{ $picked->map->label()->implode(', ') }}<br>
+**Your zone{{ $picked->count() > 1 ? 's' : '' }}:** {{ $picked->map->label()->implode(', ') }}<br>
 @endif
 **Selections left to pick:** {{ $player->credits() }}
 </x-mail::panel>
@@ -30,10 +30,10 @@ In January 2027 you can renew for only **${{ config('lunar.holiday_offer.renewal
 @endif
 
 @if ($picked->isEmpty() && $order->contest_selections)
-Your first quadrant's hold ran out before your payment arrived, so it is waiting for you as a selection to pick again.
+Your first zone's hold ran out before your payment arrived, so it is waiting for you as a selection to pick again.
 @endif
 
-Pick your remaining quadrants any time from your private player page. Each pick is final, and every quadrant can only be held by one player, so the good spots go fast.
+Pick your remaining zones any time from your private player page. Each pick is final, and every zone can only be held by one player, so the good spots go fast.
 
 <x-mail::button :url="$player->dashboardUrl()" color="primary">
 Go to my player page

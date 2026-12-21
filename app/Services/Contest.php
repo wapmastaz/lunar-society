@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 /**
- * The Virtual Moon Base Contest: entries, quadrant picks, referrals and refunds.
+ * The Virtual Moon Base Contest: entries, zone picks, referrals and refunds.
  */
 class Contest
 {
@@ -40,7 +40,7 @@ class Contest
         return (int) config('contest.grid.columns') * (int) config('contest.grid.rows');
     }
 
-    /** Quadrants 1 to this number can be picked; the rest of the map opens later. */
+    /** Zones 1 to this number can be picked; the rest of the map opens later. */
     public static function openQuadrants(): int
     {
         $sections = max(1, (int) config('contest.sections'));
@@ -71,9 +71,23 @@ class Contest
         return max(0, $selections * (self::packages()[1] ?? 0) - (self::packagePrice($selections) ?? 0));
     }
 
+    /** Cash prize in cents for this many registered players: 0 below the minimum, capped at the last step. */
+    public static function cashPrizeCents(int $players): int
+    {
+        $prize = 0;
+
+        foreach ((array) config('contest.prize_steps') as $need => $cents) {
+            if ($players >= (int) $need) {
+                $prize = (int) $cents;
+            }
+        }
+
+        return $prize;
+    }
+
     public static function acresPerQuadrant(): int
     {
-        return (int) floor((int) config('contest.acres') / max(1, self::totalQuadrants()));
+        return (int) round((int) config('contest.acres') / max(1, self::totalQuadrants()));
     }
 
     public static function product(): Product
@@ -116,9 +130,9 @@ class Contest
     }
 
     /**
-     * Register (or update) a player and start their first package, holding their first quadrant during checkout.
+     * Register (or update) a player and start their first package, holding their first zone during checkout.
      *
-     * @param  array{member_order?: Order|null, join?: bool, full_name: string, email: string, phone?: string|null, address?: string|null, gender?: string|null, age?: int|null, occupation?: string|null, quadrant: int, package: int, marketing_opt_in?: bool, referral_code?: string|null, ip_address?: string|null}  $data
+     * @param  array{member_order?: Order|null, join?: bool, full_name: string, email: string, phone?: string|null, address?: string|null, gender?: string|null, age?: int|null, occupation?: string|null, zone: int, package: int, marketing_opt_in?: bool, referral_code?: string|null, ip_address?: string|null}  $data
      */
     public function register(array $data): Order
     {
@@ -166,7 +180,7 @@ class Contest
     }
 
     /**
-     * Another package for an existing player; they pick the quadrants on their page after paying.
+     * Another package for an existing player; they pick the zones on their page after paying.
      */
     public function buyMore(ContestPlayer $player, int $package, ?string $ip = null): Order
     {
@@ -196,8 +210,8 @@ class Contest
     }
 
     /**
-     * Payment captured: confirm the held quadrant and link the player to their member number.
-     * Runs inside CompleteOrder's transaction. If the hold lapsed and the quadrant was
+     * Payment captured: confirm the held zone and link the player to their member number.
+     * Runs inside CompleteOrder's transaction. If the hold lapsed and the zone was
      * taken, the player keeps the selection as a credit to pick again.
      */
     public function confirm(Order $order): void
@@ -251,7 +265,7 @@ class Contest
     }
 
     /**
-     * Spend a credit on a quadrant. Final: picks cannot be changed.
+     * Spend a credit on a zone. Final: picks cannot be changed.
      */
     public function pick(ContestPlayer $player, int $quadrant): ContestSelection
     {
@@ -262,7 +276,7 @@ class Contest
             $player = ContestPlayer::query()->lockForUpdate()->findOrFail($player->id);
 
             if ($player->credits() < 1) {
-                throw new ContestException('You have no selections left. Buy another package to pick more quadrants.');
+                throw new ContestException('You have no selections left. Buy another package to pick more zones.');
             }
 
             $paidSelections = (int) $player->paidOrders()->sum('contest_selections');
@@ -281,7 +295,7 @@ class Contest
     }
 
     /**
-     * Every quadrant that is taken or held during someone's checkout.
+     * Every zone that is taken or held during someone's checkout.
      *
      * @return list<int>
      */
@@ -290,7 +304,7 @@ class Contest
         return array_values(ContestSelection::query()->orderBy('quadrant')->pluck('quadrant')->map(fn ($q) => (int) $q)->all());
     }
 
-    /** Free quadrants whose checkout hold ran out. */
+    /** Free zones whose checkout hold ran out. */
     public function expireHolds(): int
     {
         return ContestSelection::query()
@@ -300,7 +314,7 @@ class Contest
     }
 
     /**
-     * A refunded package gives its quadrants back. If the player had already
+     * A refunded package gives its zones back. If the player had already
      * spent more selections than they still own, their latest picks go too.
      */
     public function release(Order $order): void
@@ -326,7 +340,7 @@ class Contest
     /**
      * Totals for the admin page and the minimum target.
      *
-     * @return array{players: int, selections: int, picked: int, cents: int, fund_cents: int, minimum: array{players: int, cents: int, by: string}, reached: bool}
+     * @return array{players: int, selections: int, picked: int, cents: int, fund_cents: int, minimum: array{players: int, by: string}, prize_cents: int, reached: bool}
      */
     public function stats(): array
     {
@@ -342,8 +356,9 @@ class Contest
             'picked' => ContestSelection::where('status', ContestSelection::CONFIRMED)->count(),
             'cents' => $cents,
             'fund_cents' => $selections * (int) config('contest.fund_per_selection_cents'),
-            'minimum' => ['players' => (int) $minimum['players'], 'cents' => (int) $minimum['cents'], 'by' => (string) $minimum['by']],
-            'reached' => $players >= (int) $minimum['players'] || $cents >= (int) $minimum['cents'],
+            'minimum' => ['players' => (int) $minimum['players'], 'by' => (string) $minimum['by']],
+            'prize_cents' => self::cashPrizeCents($players),
+            'reached' => $players >= (int) $minimum['players'],
         ];
     }
 
@@ -394,7 +409,7 @@ class Contest
     protected function ensureQuadrant(int $quadrant): void
     {
         if (! self::isValidQuadrant($quadrant)) {
-            throw new ContestException('Please choose a quadrant from 1 to '.number_format(self::openQuadrants()).'.');
+            throw new ContestException('Please choose a zone from 1 to '.number_format(self::openQuadrants()).'.');
         }
 
         if (ContestSelection::where('quadrant', $quadrant)->exists()) {

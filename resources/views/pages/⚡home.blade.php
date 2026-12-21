@@ -372,6 +372,20 @@ new #[Layout('layouts::site', ['overlayHeader' => true])] #[Title('Be Part of Hi
     </section>
 
 
+    {{-- Fallen Astronauts Educational Fund --}}
+    <section aria-labelledby="fund-heading" class="mx-auto mt-24 max-w-5xl px-4 text-center sm:px-6" data-reveal>
+        <p class="eyebrow">Our charity project</p>
+        <h2 id="fund-heading" class="mt-4 font-display text-4xl text-white sm:text-5xl">Support the Fallen Astronauts <span class="text-gold">Educational Fund</span></h2>
+        <p class="mx-auto mt-5 max-w-2xl text-lg text-zinc-300">Help us support the educational future of children whose parents have made the ultimate sacrifice in the pursuit of space exploration.</p>
+        <p class="mx-auto mt-4 max-w-2xl text-zinc-300">The Lunar Society is raising awareness and support for families of astronauts, helping preserve their parents' legacy while contributing toward their children's educational opportunities. Every contribution helps support this meaningful mission.</p>
+        <div class="mt-8 flex flex-wrap items-center justify-center gap-4">
+            @if (config('lunar.fund.donate_url'))
+                <a href="{{ config('lunar.fund.donate_url') }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-b from-gold-light to-gold px-8 py-4 text-lg font-bold text-ink shadow-lg shadow-gold/20 transition hover:brightness-110">Donate now <flux:icon.arrow-top-right-on-square class="size-5" /></a>
+            @endif
+            <a href="{{ route('fund') }}" class="inline-flex items-center gap-2 rounded-xl border border-gold/50 px-6 py-4 font-semibold text-gold-light transition hover:bg-gold/10">Learn about the Fund <flux:icon.chevron-right class="size-5" /></a>
+        </div>
+    </section>
+
     {{-- Newsletter --}}
     <section aria-labelledby="newsletter-heading" class="mx-auto mt-24 max-w-7xl px-4 sm:px-6">
         <div class="grid gap-8 rounded-2xl border border-white/10 bg-gradient-to-br from-[#1a1710] via-panel to-[#0f1428] p-7 sm:p-12 lg:grid-cols-2" data-reveal>

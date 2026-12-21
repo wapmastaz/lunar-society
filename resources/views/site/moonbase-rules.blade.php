@@ -12,10 +12,10 @@
 
     <h2>3. How to enter</h2>
     <ul>
-        <li>Register with your full name, membership number, email address and your chosen quadrant number, and accept these rules.</li>
-        <li>A standard entry is ${{ number_format(($packages[1] ?? 2500) / 100) }} for one quadrant selection. Prepaid packages: @foreach ($packages as $n => $cents){{ $n }} for ${{ number_format($cents / 100) }}{{ $loop->last ? '.' : ', ' }}@endforeach</li>
+        <li>Register with your full name, membership number, email address and your chosen zone number, and accept these rules.</li>
+        <li>A standard entry is ${{ number_format(($packages[1] ?? 2500) / 100) }} for one zone selection. Prepaid packages: @foreach ($packages as $n => $cents){{ $n }} for ${{ number_format($cents / 100) }}{{ $loop->last ? '.' : ', ' }}@endforeach</li>
         <li>${{ number_format(config('contest.fund_per_selection_cents') / 100) }} of every selection goes to our Fallen Astronauts Educational Fund.</li>
-        <li>Each of the {{ number_format(\App\Services\Contest::totalQuadrants()) }} quadrants can be held by only one player. A quadrant is reserved once payment is confirmed. Selections cannot be changed after they are submitted.</li>
+        <li>Each of the {{ number_format(\App\Services\Contest::totalQuadrants()) }} zones can be held by only one player. A zone is reserved once payment is confirmed. Selections cannot be changed after they are submitted.</li>
     </ul>
 
     <h2>4. Free entry</h2>
@@ -25,10 +25,10 @@
     <p>Every player receives a personal referral link. For every {{ config('contest.referral_threshold') }} new players who register with that link and pay for an entry, the referring player earns one free selection. Referrals are recorded automatically when a new player registers through the link.</p>
 
     <h2>6. Minimum participation</h2>
-    <p>If the contest does not reach {{ number_format($minimum['players']) }} registered players or ${{ number_format($minimum['cents'] / 100) }} in entries by {{ $by }}, The Lunar Society may end the contest and refund every contest entry in full. A membership bought together with an entry is not affected.</p>
+    <p>If fewer than {{ number_format($minimum['players']) }} players have registered by {{ $by }}, every contest entry is refunded in full. A membership bought together with an entry stays with the member.</p>
 
     <h2>7. Closing date and winner</h2>
-    <p>Entries close on {{ \App\Services\Contest::closesAt()->format('F j, Y') }}. The winner is the player whose quadrant is closest to the officially designated Moon Base location, as determined and declared by the Executive Committee and Board of The Lunar Society once that location is established. [To be completed: how distance is measured, ties, and what happens if the location is outside the contest area or not designated by a stated date.]</p>
+    <p>Entries close on {{ \App\Services\Contest::closesAt()->format('F j, Y') }}. The winner is the player whose zone is closest to the officially designated Moon Base location, as determined and declared by the Executive Committee and Board of The Lunar Society once that location is established. If two or more players are equally close, they share the prize equally. [To be completed: how distance is measured, and what happens if the location is outside the contest area or not designated by a stated date.]</p>
 
     <h2>8. Prizes</h2>
     <ul>

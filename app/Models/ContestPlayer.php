@@ -111,7 +111,7 @@ class ContestPlayer extends Model
         return $this->paidOrders()->exists();
     }
 
-    /** Selections bought or earned, less the quadrants already picked. */
+    /** Selections bought or earned, less the zones already picked. */
     public function credits(): int
     {
         $owned = (int) $this->paidOrders()->sum('contest_selections') + $this->referral_awards;
@@ -124,7 +124,7 @@ class ContestPlayer extends Model
         return $this->member_number ? Order::formatMemberNumber($this->member_number) : null;
     }
 
-    /** The player's private page: see and pick quadrants. */
+    /** The player's private page: see and pick zones. */
     public function dashboardUrl(): string
     {
         return URL::temporarySignedRoute('moonbase.player', now()->addDays(30), ['player' => $this->uuid]);

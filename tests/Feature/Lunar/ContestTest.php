@@ -112,7 +112,7 @@ class ContestTest extends TestCase
         config(['contest.open' => false]);
 
         $this->get('/moonbase')->assertOk()
-            ->assertSee('Coming Soon')
+            ->assertSee('Opens Soon')
             ->assertSee('The Virtual')
             ->assertSee('Moon Base Game!')
             ->assertSee('More details about participation, membership requirements, contest rules, and prizes will be announced soon.')
@@ -162,7 +162,7 @@ class ContestTest extends TestCase
             $this->register(['email' => 'bob@example.test', 'member_order' => $this->member('bob@example.test')]);
             $this->fail('Expected the held quadrant to be refused.');
         } catch (ContestException $e) {
-            $this->assertStringContainsString('Q-00042 is already taken', $e->getMessage());
+            $this->assertStringContainsString('Z-00042 is already taken', $e->getMessage());
         }
 
         $order = $this->pay($order);
@@ -176,12 +176,12 @@ class ContestTest extends TestCase
             $html = $m->render();
 
             return $m->order->is($order) && str_contains($m->envelope()->subject, "You're a Moon Base Contest player")
-                && str_contains($html, 'Q-00042') && str_contains($html, 'Selections left to pick:</strong> 4');
+                && str_contains($html, 'Z-00042') && str_contains($html, 'Selections left to pick:</strong> 4');
         });
 
         // The player page needs its signed link.
         $this->get(route('moonbase.player', $player))->assertForbidden();
-        $this->get($player->dashboardUrl())->assertOk()->assertSee('Ann Player')->assertSee('Q-00042');
+        $this->get($player->dashboardUrl())->assertOk()->assertSee('Ann Player')->assertSee('Z-00042');
 
         Livewire::test('pages::moonbase-player', ['player' => $player])
             ->set('quadrant', 42)->call('review')->call('pick')->assertHasErrors('quadrant')
@@ -303,11 +303,21 @@ class ContestTest extends TestCase
         $players = $this->get(route('admin.exports.contest-players'))->assertOk()->streamedContent();
         $this->assertStringContainsString('"Ann Player",ann@example.test,'.$player->memberNumberLabel(), $players);
         $quadrants = $this->get(route('admin.exports.contest-selections'))->assertOk()->streamedContent();
-        $this->assertStringContainsString('Q-00042,confirmed,purchase,"Ann Player"', $quadrants);
+        $this->assertStringContainsString('Z-00042,confirmed,purchase,"Ann Player"', $quadrants);
 
         Livewire::test('pages::moonbase')->set('linkEmail', 'nobody@example.test')->call('sendLink')->assertSet('linkSent', true);
         Mail::assertNotQueued(ContestPlayerLink::class);
         Livewire::test('pages::moonbase')->set('linkEmail', 'ANN@example.test')->call('sendLink');
         Mail::assertQueued(ContestPlayerLink::class, fn ($m) => $m->hasTo('ann@example.test') && str_contains($m->render(), 'moonbase/me/'));
+    }
+
+    public function test_cash_prize_grows_with_players_and_is_capped(): void
+    {
+        $this->assertSame(0, Contest::cashPrizeCents(99));
+        $this->assertSame(500000, Contest::cashPrizeCents(100));
+        $this->assertSame(1500000, Contest::cashPrizeCents(350));
+        $this->assertSame(2500000, Contest::cashPrizeCents(500));
+        $this->assertSame(2500000, Contest::cashPrizeCents(5000));
+        $this->assertSame(13, Contest::acresPerQuadrant());
     }
 }

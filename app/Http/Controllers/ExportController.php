@@ -120,11 +120,11 @@ class ExportController extends Controller
                 $p->isActive() ? 'yes' : 'no',
             ]);
 
-        return $this->csv('contest-players', ['Registered', 'Name', 'Email', 'Membership number', 'Phone', 'Address', 'Gender', 'Age', 'Occupation', 'Selections owned', 'Quadrants picked', 'Referral code', 'Referred by', 'Players referred', 'Free selections earned', 'Newsletter opt-in', 'Paid'], $rows->all());
+        return $this->csv('contest-players', ['Registered', 'Name', 'Email', 'Membership number', 'Phone', 'Address', 'Gender', 'Age', 'Occupation', 'Selections owned', 'Zones picked', 'Referral code', 'Referred by', 'Players referred', 'Free selections earned', 'Newsletter opt-in', 'Paid'], $rows->all());
     }
 
     /**
-     * Every reserved quadrant and its player.
+     * Every reserved zone and its player.
      */
     public function contestSelections(): StreamedResponse
     {
@@ -139,7 +139,7 @@ class ExportController extends Controller
                 $s->created_at->toDateTimeString(),
             ]);
 
-        return $this->csv('contest-selections', ['Quadrant', 'Status', 'Source', 'Player', 'Email', 'Membership number', 'Picked at'], $rows->all());
+        return $this->csv('contest-selections', ['Zone', 'Status', 'Source', 'Player', 'Email', 'Membership number', 'Picked at'], $rows->all());
     }
 
     /**

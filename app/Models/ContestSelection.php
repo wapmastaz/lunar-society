@@ -43,9 +43,9 @@ class ContestSelection extends Model
         return self::format($this->quadrant);
     }
 
-    /** 42 -> "Q-00042". */
+    /** 42 -> "Z-00042". */
     public static function format(int $quadrant): string
     {
-        return sprintf('Q-%05d', $quadrant);
+        return sprintf('Z-%05d', $quadrant);
     }
 }
