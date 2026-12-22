@@ -141,18 +141,27 @@ new #[Layout('layouts::site')] #[Title('Souvenir checkout')] class extends Compo
             return;
         }
 
-        $this->orderUuid = $registry->reserveSouvenir($this->product, [
+        $order = $registry->reserveSouvenir($this->product, [
             'email' => $this->email,
             'list_name' => $this->list_name,
             'show_full_name' => $this->show_full_name,
             'marketing_opt_in' => $this->marketing_opt_in,
             'ip_address' => request()->ip(),
             'renews_order_id' => $this->renewsOrderId,
-        ])->uuid;
+        ]);
+        $this->orderUuid = $order->uuid;
+
+        // For the TikTok Pixel: the visitor has started checkout, with the product as content_id.
+        $item = $order->trackingItem();
+        $value = round($order->amount_cents / 100, 2);
+        $this->dispatch('tiktok-initiate-checkout', params: ['content_type' => 'product', 'content_id' => $item['id'], 'content_name' => $item['name'], 'value' => $value, 'currency' => 'USD', 'contents' => [['content_id' => $item['id'], 'content_type' => 'product', 'content_name' => $item['name'], 'price' => $value, 'quantity' => 1]]]);
     }
 }; ?>
 
 <div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16">
+    @if (config('lunar.tiktok_pixel_id') && app()->isProduction())
+        <span hidden x-data @tiktok-initiate-checkout.window="window.ttq && ttq.track('InitiateCheckout', $event.detail.params)"></span>
+    @endif
     @include('partials.tiktok-event', [
         'event' => 'ViewContent',
         'params' => ['content_type' => 'product', 'content_id' => $product->slug, 'content_name' => $product->name, 'value' => round($product->price_cents / 100, 2), 'currency' => 'USD', 'contents' => [['content_id' => $product->slug, 'content_type' => 'product', 'content_name' => $product->name, 'price' => round($product->price_cents / 100, 2), 'quantity' => 1]]],

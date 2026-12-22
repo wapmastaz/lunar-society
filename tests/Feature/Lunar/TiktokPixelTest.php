@@ -35,6 +35,21 @@ class TiktokPixelTest extends TestCase
             ->assertSee('member', false);
     }
 
+    public function test_starting_checkout_dispatches_initiate_checkout_with_content_id(): void
+    {
+        \Livewire\Livewire::test('pages::souvenir-checkout', ['product' => Product::firstWhere('slug', 'member')])
+            ->set('email', 'fan@example.test')
+            ->set('list_name', 'Jane Patriot')
+            ->set('consent_terms', true)
+            ->call('start')
+            ->assertHasNoErrors()
+            ->assertDispatched('tiktok-initiate-checkout', fn ($name, $params) => ($params['params']['content_id'] ?? null) === 'member'
+                && ($params['params']['currency'] ?? null) === 'USD');
+
+        $this->app['env'] = 'production';
+        $this->get('/membership/member')->assertSee('tiktok-initiate-checkout', false);
+    }
+
     public function test_paid_order_page_sends_purchase_once_keyed_by_order(): void
     {
         $this->app['env'] = 'production';
