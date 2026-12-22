@@ -307,6 +307,11 @@ new #[Layout('layouts::site')] #[Title('The Virtual Moon Base Game')] class exte
                     </div>
                 @endforeach
             </div>
+            <div class="mx-auto mt-8 max-w-2xl text-center text-sm text-zinc-300">
+                <p class="font-semibold text-white">Hold more zones, give more to the Fund.</p>
+                <p class="mt-2">Every zone you hold gives you another chance in the game, and ${{ $fund }} of each one supports the children of our fallen astronauts. The 100-zone package saves $1,000 compared with 100 single entries. Each zone is yours alone, and the prize is shared only if players tie.</p>
+                <p class="mt-2 text-zinc-400">Packages are prepaid and open to members of The National Lunar Society in good standing. Entry fees are refunded only if fewer than the minimum number of players join. Prizes are reported on a 1099 where required.</p>
+            </div>
         </section>
 
         {{-- Register --}}
