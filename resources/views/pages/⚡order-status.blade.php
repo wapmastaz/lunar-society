@@ -21,6 +21,14 @@ new #[Layout('layouts::site')] #[Title('Your order')] class extends Component {
 }; ?>
 
 <div @if ($order->status === OrderStatus::Pending) wire:poll.5s="refreshStatus" @endif>
+    @if ($order->isPaid())
+        @php $item = $order->trackingItem(); $value = round($order->amount_cents / 100, 2); @endphp
+        @include('partials.tiktok-event', [
+            'event' => 'Purchase',
+            'once' => 'ttq-purchase-'.$order->uuid,
+            'params' => ['content_type' => 'product', 'content_id' => $item['id'], 'content_name' => $item['name'], 'value' => $value, 'currency' => 'USD', 'contents' => [['content_id' => $item['id'], 'content_type' => 'product', 'content_name' => $item['name'], 'price' => $value, 'quantity' => 1]]],
+        ])
+    @endif
     @if ($order->isFounder() && in_array($order->status, [OrderStatus::Paid, OrderStatus::Pending]))
         <x-claim-shell :step="$order->isPaid() ? 3 : 2">
             @if ($order->isPaid())

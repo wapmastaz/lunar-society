@@ -153,6 +153,10 @@ new #[Layout('layouts::site')] #[Title('Souvenir checkout')] class extends Compo
 }; ?>
 
 <div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16">
+    @include('partials.tiktok-event', [
+        'event' => 'ViewContent',
+        'params' => ['content_type' => 'product', 'content_id' => $product->slug, 'content_name' => $product->name, 'value' => round($product->price_cents / 100, 2), 'currency' => 'USD', 'contents' => [['content_id' => $product->slug, 'content_type' => 'product', 'content_name' => $product->name, 'price' => round($product->price_cents / 100, 2), 'quantity' => 1]]],
+    ])
     <a href="{{ route('souvenirs') }}" class="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-white">
         <flux:icon.arrow-left variant="micro" class="size-4" /> Back to Membership
     </a>

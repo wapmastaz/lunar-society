@@ -338,6 +338,20 @@ class Order extends Model
             : null;
     }
 
+    /**
+     * What this order is, for the TikTok Pixel: a stable content_id and a name.
+     *
+     * @return array{id: string, name: string}
+     */
+    public function trackingItem(): array
+    {
+        if ($this->product) {
+            return ['id' => $this->product->slug, 'name' => $this->product->name];
+        }
+
+        return ['id' => $this->tier?->code ?? 'order', 'name' => $this->tier?->name ?? 'Order'];
+    }
+
     public function slotLabel(): ?string
     {
         return $this->slot_number ? sprintf('#%03d', $this->slot_number) : null;
