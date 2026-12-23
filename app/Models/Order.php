@@ -49,6 +49,7 @@ use Illuminate\Support\Str;
  * @property int|null $contest_selections
  * @property int|null $contest_membership_product_id
  * @property int $contest_membership_cents
+ * @property int $contest_choice_cents
  * @property Carbon|null $contest_refunded_at
  * @property-read Tier|null $tier
  * @property-read Product|null $product

@@ -35,6 +35,9 @@ return [
         100 => 150000,
     ],
 
+    // Default entry: we assign your zones at random. Pay this once per order to pick them yourself.
+    'choice_fee_cents' => 1000,
+
     'fund_per_selection_cents' => 500,
     'referral_threshold' => 5, // new paying players referred per free selection
 
@@ -65,8 +68,9 @@ return [
     'faq' => [
         ['q' => 'Who can play?', 'a' => 'Members of The Lunar Society in good standing. Not a member yet? You can join and enter in one step.'],
         ['q' => 'How do I win?', 'a' => 'Pick the zones you think are closest to where the official Moon Base will be built. When the site is officially designated, the player whose zone is closest wins, as declared by the Executive Committee and Board of The Lunar Society.'],
-        ['q' => 'Can I change a zone after I pick it?', 'a' => 'No. Each pick is final, so choose carefully. Every zone can only be held by one player, but one player can hold many zones.'],
-        ['q' => 'How many zones can I pick?', 'a' => 'As many as you buy. Packages run from 1 selection for $25 up to 100 selections for $1,500, a saving of $1,000. You can pick them all at once or over time from your player page.'],
+        ['q' => 'Do I choose my zone?', 'a' => 'Your zones are drawn at random from the open map when you pay, at no extra cost. If you would rather pick your own, add $10 to your order (one fee, however many zones you buy) and choose them on the map. Staff never choose zones for anyone.'],
+        ['q' => 'Can I change a zone after I get it?', 'a' => 'No. Every zone is final. Every zone can only be held by one player, but one player can hold many zones.'],
+        ['q' => 'How many zones can I hold?', 'a' => 'As many as you buy. Packages run from 1 selection for $25 up to 100 selections for $1,500, a saving of $1,000. If you choose your own, you can pick them all at once or over time from your player page.'],
         ['q' => 'What is the prize?', 'a' => 'A cash prize that grows with the number of players: $5,000 at 100 players up to a maximum of $25,000 at 500 players. The winner can instead choose Luna Bucks of equal value at $0.25 each (up to 100,000 Luna Bucks), or the Moon Base Experience if it can be arranged.'],
         ['q' => 'What if two players are equally close?', 'a' => 'They share the prize equally. Both are invited on the Moon Base Experience if it is arranged, and a cash or Luna Bucks prize is split between them.'],
         ['q' => 'What happens if the contest does not reach its minimum?', 'a' => 'If fewer than 100 players have registered by December 31, 2028, every contest entry is refunded in full. A membership you bought with your entry stays yours.'],

@@ -21,6 +21,7 @@ new #[Layout('layouts::site')] #[Title('My Moon Base Contest zones')] class exte
     public ?int $quadrant = null;
     public bool $confirming = false;
     public int $package = 5;
+    public bool $choose = false;
 
     #[Locked]
     public ?string $orderUuid = null;
@@ -83,7 +84,7 @@ new #[Layout('layouts::site')] #[Title('My Moon Base Contest zones')] class exte
         $this->validate(['package' => ['required', 'integer', Rule::in(array_keys(Contest::packages()))]]);
 
         try {
-            $this->orderUuid = $contest->buyMore($this->player, $this->package, request()->ip())->uuid;
+            $this->orderUuid = $contest->buyMore($this->player, $this->package, request()->ip(), $this->choose)->uuid;
         } catch (ContestException $e) {
             $this->addError('package', $e->getMessage());
         }
@@ -156,6 +157,7 @@ new #[Layout('layouts::site')] #[Title('My Moon Base Contest zones')] class exte
                                     <flux:select.option :value="$n">{{ $n }} {{ str('selection')->plural($n) }}: ${{ number_format($cents / 100) }}</flux:select.option>
                                 @endforeach
                             </flux:select>
+                            <flux:checkbox wire:model.live="choose" label="Let me choose my zones (+${{ number_format(\App\Services\Contest::choiceFeeCents() / 100) }})" description="Otherwise we draw them at random for you as soon as you pay." />
                             <flux:button type="submit" class="w-full">Continue to payment</flux:button>
                         </form>
                     @endif

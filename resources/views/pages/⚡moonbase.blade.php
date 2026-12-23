@@ -28,6 +28,7 @@ new #[Layout('layouts::site')] #[Title('The Virtual Moon Base Game')] class exte
     public string $age = '';
     public string $occupation = '';
     public ?int $quadrant = null;
+    public bool $choose = false;
     public int $package = 1;
     public bool $acceptRules = false;
     public bool $marketingOptIn = false;
@@ -68,6 +69,7 @@ new #[Layout('layouts::site')] #[Title('The Virtual Moon Base Game')] class exte
     public function totalCents(): int
     {
         return (Contest::packagePrice($this->package) ?? 0)
+            + ($this->choose ? Contest::choiceFeeCents() : 0)
             + ($this->join ? (int) Contest::joinMembership()?->currentPriceCents() : 0);
     }
 
@@ -88,7 +90,7 @@ new #[Layout('layouts::site')] #[Title('The Virtual Moon Base Game')] class exte
             'gender' => ['nullable', 'string', 'max:40'],
             'age' => ['nullable', 'integer', 'min:18', 'max:120'],
             'occupation' => ['nullable', 'string', 'max:120'],
-            'quadrant' => ['required', 'integer', 'min:1', 'max:'.Contest::openQuadrants()],
+            'quadrant' => [$this->choose ? 'required' : 'nullable', 'integer', 'min:1', 'max:'.Contest::openQuadrants()],
             'package' => ['required', 'integer', Rule::in(array_keys(Contest::packages()))],
             'acceptRules' => ['accepted'],
         ], [
@@ -131,7 +133,8 @@ new #[Layout('layouts::site')] #[Title('The Virtual Moon Base Game')] class exte
                 'gender' => $this->gender ?: null,
                 'age' => $this->age !== '' ? (int) $this->age : null,
                 'occupation' => $this->occupation ?: null,
-                'quadrant' => (int) $this->quadrant,
+                'quadrant' => $this->choose ? (int) $this->quadrant : null,
+                'choose' => $this->choose,
                 'package' => $this->package,
                 'marketing_opt_in' => $this->marketingOptIn,
                 'referral_code' => $this->ref ?: null,
@@ -251,8 +254,8 @@ new #[Layout('layouts::site')] #[Title('The Virtual Moon Base Game')] class exte
             <ol class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach ([
                     ['Be a member', 'Enter your Lunar Society membership number. Not a member yet? Join and play in one step.'],
-                    ['Choose your zones', 'Explore our South Pole perimeter: '.number_format($total).' numbered zones. Pick the ones you think are closest to the future Moon Base.'],
-                    ['Lock them in', 'Pay securely by card. Your zones are reserved for you alone, and every pick is final.'],
+                    ['Get your zones', 'Explore our South Pole perimeter: '.number_format($total).' numbered zones. We draw yours at random, or add $'.number_format(\App\Services\Contest::choiceFeeCents() / 100).' to pick the ones you think are closest to the future Moon Base.'],
+                    ['Lock them in', 'Pay securely by card. Your zones are reserved for you alone, and every zone is final.'],
                     ['Win', 'When the official Moon Base site is designated, the player with the closest zone wins.'],
                 ] as $i => [$title, $text])
                     <li class="panel p-6">
@@ -321,12 +324,19 @@ new #[Layout('layouts::site')] #[Title('The Virtual Moon Base Game')] class exte
 
                 @if ($this->order)
                     <div class="panel mt-8 p-6 sm:p-8">
-                        <p class="text-lg text-zinc-100">Your zone <span class="font-mono font-bold text-gold">{{ $this->order->contestPlayer?->selections()->where('order_id', $this->order->id)->first()?->label() }}</span> is held for you while you pay.</p>
+                        @if ($this->order->contest_choice_cents > 0)
+                            <p class="text-lg text-zinc-100">Your zone <span class="font-mono font-bold text-gold">{{ $this->order->contestPlayer?->selections()->where('order_id', $this->order->id)->first()?->label() }}</span> is held for you while you pay.</p>
+                        @else
+                            <p class="text-lg text-zinc-100">Your {{ str('zone')->plural((int) $this->order->contest_selections) }} will be drawn at random from the open map as soon as your payment goes through.</p>
+                        @endif
                         <dl class="mt-4 space-y-1 rounded-xl border border-white/10 p-4 text-sm text-zinc-200">
                             @if ($this->order->contestMembership)
                                 <div class="flex justify-between"><dt>{{ $this->order->contestMembership->name }}</dt><dd>${{ number_format($this->order->contest_membership_cents / 100, 2) }}</dd></div>
                             @endif
-                            <div class="flex justify-between"><dt>Moon Base Contest: {{ $this->order->contest_selections }} {{ str('selection')->plural((int) $this->order->contest_selections) }}</dt><dd>${{ number_format($this->order->contestCents() / 100, 2) }}</dd></div>
+                            <div class="flex justify-between"><dt>Moon Base Contest: {{ $this->order->contest_selections }} {{ str('selection')->plural((int) $this->order->contest_selections) }}</dt><dd>${{ number_format(($this->order->contestCents() - $this->order->contest_choice_cents) / 100, 2) }}</dd></div>
+                            @if ($this->order->contest_choice_cents > 0)
+                                <div class="flex justify-between"><dt>Choose your own zones</dt><dd>${{ number_format($this->order->contest_choice_cents / 100, 2) }}</dd></div>
+                            @endif
                             <div class="flex justify-between border-t border-white/10 pt-1 font-semibold text-white"><dt>Total</dt><dd>{{ $this->order->amountLabel() }}</dd></div>
                         </dl>
                         <x-stripe-pay-button :order="$this->order" class="mt-6" />
@@ -349,9 +359,27 @@ new #[Layout('layouts::site')] #[Title('The Virtual Moon Base Game')] class exte
                             <flux:input wire:model="email" type="email" label="Email address" autocomplete="email" required />
                         </div>
 
-                        <div>
-                            <flux:input wire:model.live="quadrant" type="number" min="1" max="{{ \App\Services\Contest::openQuadrants() }}" label="Your first quadrant" description="Click an available zone on the map above, or type its number." icon="map-pin" required />
-                        </div>
+                        <fieldset>
+                            <legend class="text-sm font-medium text-white">Your zones</legend>
+                            <div class="mt-2 grid gap-3 sm:grid-cols-2">
+                                <label @class(['cursor-pointer rounded-xl border p-4 transition', 'border-gold bg-gold/10' => ! $choose, 'border-white/15 hover:border-white/30' => $choose])>
+                                    <input type="radio" wire:model.live="choose" value="0" class="sr-only">
+                                    <span class="block font-semibold text-white">We pick for you: included</span>
+                                    <span class="mt-1 block text-sm text-zinc-300">Your zones are drawn at random from the open map as soon as you pay.</span>
+                                </label>
+                                <label @class(['cursor-pointer rounded-xl border p-4 transition', 'border-gold bg-gold/10' => $choose, 'border-white/15 hover:border-white/30' => ! $choose])>
+                                    <input type="radio" wire:model.live="choose" value="1" class="sr-only">
+                                    <span class="block font-semibold text-white">I will choose: +${{ number_format(\App\Services\Contest::choiceFeeCents() / 100) }}</span>
+                                    <span class="mt-1 block text-sm text-zinc-300">Pick your own zones on the map. One fee covers your whole order.</span>
+                                </label>
+                            </div>
+                        </fieldset>
+
+                        @if ($choose)
+                            <div>
+                                <flux:input wire:model.live="quadrant" type="number" min="1" max="{{ \App\Services\Contest::openQuadrants() }}" label="Your first zone" description="Click an available zone on the map above, or type its number. You pick the rest on your player page after paying." icon="map-pin" required />
+                            </div>
+                        @endif
 
                         <fieldset>
                             <legend class="text-sm font-medium text-white">Package</legend>
@@ -399,9 +427,9 @@ new #[Layout('layouts::site')] #[Title('The Virtual Moon Base Game')] class exte
 
                         <div class="rounded-xl border border-gold/30 bg-gold/5 p-4 text-sm text-zinc-200">
                             <div class="flex justify-between font-semibold text-white"><span>Total</span><span>${{ number_format($this->totalCents() / 100, 2) }}</span></div>
-                            @if ($join && $joinProduct)
-                                <p class="mt-1 text-zinc-400">{{ $joinProduct->name }} {{ $joinProduct->priceLabel() }} + {{ $package }} {{ str('selection')->plural($package) }} ${{ number_format((\App\Services\Contest::packagePrice($package) ?? 0) / 100) }}</p>
-                            @endif
+                            <p class="mt-1 text-zinc-400">
+                                @if ($join && $joinProduct){{ $joinProduct->name }} {{ $joinProduct->priceLabel() }} + @endif{{ $package }} {{ str('selection')->plural($package) }} ${{ number_format((\App\Services\Contest::packagePrice($package) ?? 0) / 100) }}@if ($choose) + choose your zones ${{ number_format(\App\Services\Contest::choiceFeeCents() / 100) }}@endif
+                            </p>
                         </div>
 
                         <flux:button type="submit" variant="primary" icon:trailing="arrow-right" class="h-12 w-full text-base">Reserve my zone</flux:button>

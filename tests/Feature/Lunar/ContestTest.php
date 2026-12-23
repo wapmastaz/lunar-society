@@ -76,6 +76,7 @@ class ContestTest extends TestCase
             'full_name' => 'Ann Player',
             'email' => 'ann@example.test',
             'quadrant' => 42,
+            'choose' => true,
             'package' => 5,
         ], $overrides));
     }
@@ -140,20 +141,21 @@ class ContestTest extends TestCase
         // Wrong email for the number.
         Livewire::test('pages::moonbase')
             ->set('memberNumber', $member->memberNumberLabel())->set('email', 'someone@example.test')
-            ->set('fullName', 'Ann Player')->set('quadrant', 42)->set('package', 5)->set('acceptRules', true)
+            ->set('fullName', 'Ann Player')->set('choose', true)->set('quadrant', 42)->set('package', 5)->set('acceptRules', true)
             ->call('start')
             ->assertHasErrors('memberNumber');
 
         Livewire::test('pages::moonbase')
             ->set('memberNumber', 'lsn '.$member->member_number)->set('email', 'Ann@Example.test')
-            ->set('fullName', 'Ann Player')->set('quadrant', 42)->set('package', 5)->set('acceptRules', true)->set('age', '44')
+            ->set('fullName', 'Ann Player')->set('choose', true)->set('quadrant', 42)->set('package', 5)->set('acceptRules', true)->set('age', '44')
             ->call('start')
             ->assertHasNoErrors()
             ->assertSee('is held for you while you pay')
-            ->assertSee('$110.00');
+            ->assertSee('$120.00');
 
         $order = Order::whereNotNull('contest_player_id')->sole();
-        $this->assertSame(11000, $order->amount_cents);
+        $this->assertSame(12000, $order->amount_cents);
+        $this->assertSame(1000, $order->contest_choice_cents);
         $this->assertSame('Moon Base Contest: 5 selections', $order->itemLabel());
         $this->get('/moonbase/map.json')->assertJson(['reserved' => [42]]);
 
@@ -204,7 +206,7 @@ class ContestTest extends TestCase
         config(['contest.open' => true, 'services.stripe.secret' => 'sk_test_123']);
         Mail::fake();
 
-        $order = $this->register(['join' => true, 'email' => 'new@example.test', 'package' => 1]);
+        $order = $this->register(['join' => true, 'choose' => false, 'email' => 'new@example.test', 'package' => 1]);
         $this->assertSame(1900 + 2500, $order->amount_cents);
         $this->assertSame('holiday-member', $order->contestMembership->slug);
 
@@ -267,8 +269,8 @@ class ContestTest extends TestCase
     {
         config(['contest.open' => true, 'services.stripe.secret' => 'sk_test_123']);
         Mail::fake();
-        $member = $this->pay($this->register(['member_order' => $this->member()]));
-        $joined = $this->pay($this->register(['join' => true, 'email' => 'new@example.test', 'quadrant' => 43, 'package' => 1]));
+        $member = $this->pay($this->register(['member_order' => $this->member(), 'choose' => false]));
+        $joined = $this->pay($this->register(['join' => true, 'choose' => false, 'email' => 'new@example.test', 'package' => 1]));
 
         Http::fake(['api.stripe.com/v1/refunds' => Http::response(['id' => 're_1', 'status' => 'succeeded'])]);
         $this->actingAs(User::factory()->create());
@@ -345,5 +347,70 @@ class ContestTest extends TestCase
         // Renewed: they can play.
         Order::create(['product_id' => Product::firstWhere('slug', 'holiday-renewal')->id, 'status' => OrderStatus::Paid, 'amount_cents' => 4900, 'email' => 'hol@example.test', 'paid_at' => now(), 'renews_order_id' => $holiday->id]);
         $this->assertNotNull($this->register(['member_order' => $holiday->fresh(), 'email' => 'hol@example.test', 'quadrant' => 44]));
+    }
+
+    public function test_without_the_choice_fee_zones_are_drawn_at_random_when_payment_lands(): void
+    {
+        config(['contest.open' => true]);
+        Mail::fake();
+
+        Livewire::test('pages::moonbase')
+            ->set('memberNumber', $this->member()->memberNumberLabel())->set('email', 'ann@example.test')
+            ->set('fullName', 'Ann Player')->set('package', 5)->set('acceptRules', true)
+            ->call('start')
+            ->assertHasNoErrors()
+            ->assertSee('drawn at random')
+            ->assertSee('$110.00');
+
+        $order = Order::whereNotNull('contest_player_id')->sole();
+        $this->assertSame(11000, $order->amount_cents);
+        $this->assertSame(0, $order->contest_choice_cents);
+        $this->assertSame(1, ContestSelection::where('status', ContestSelection::HELD)->count());
+
+        $order = $this->pay($order);
+        $player = $order->contestPlayer;
+        $zones = $player->selections()->where('status', ContestSelection::CONFIRMED)->pluck('quadrant');
+        $this->assertCount(5, $zones);
+        $this->assertCount(5, $zones->unique());
+        $this->assertSame(0, $player->credits());
+        $this->assertSame(['assigned'], $player->selections()->pluck('source')->unique()->all());
+        $zones->each(fn ($z) => $this->assertTrue(Contest::isValidQuadrant($z)));
+        Mail::assertQueued(OrderConfirmation::class, fn ($m) => str_contains($m->render(), 'drawn at random'));
+    }
+
+    public function test_random_zones_never_collide_with_taken_ones_and_a_lapsed_hold_is_still_assigned(): void
+    {
+        config(['contest.open' => true, 'contest.grid' => ['columns' => 3, 'rows' => 1], 'contest.sections' => 1, 'contest.open_sections' => 1]);
+        Mail::fake();
+        $contest = app(Contest::class);
+
+        $this->register(['member_order' => $this->member('a@example.test'), 'email' => 'a@example.test', 'choose' => false, 'package' => 1, 'quadrant' => null]);
+        $order = $this->register(['member_order' => $this->member('b@example.test'), 'email' => 'b@example.test', 'choose' => false, 'package' => 1, 'quadrant' => null]);
+
+        $this->travel(40)->minutes();
+        $contest->expireHolds();
+        $this->assertSame([], $contest->reservedQuadrants());
+
+        $order = $this->pay($order->fresh());
+        $this->assertCount(1, $order->contestPlayer->selections);
+        $this->assertSame(0, $order->contestPlayer->credits());
+    }
+
+    public function test_a_player_who_buys_more_can_choose_for_the_fee_and_is_otherwise_assigned(): void
+    {
+        config(['contest.open' => true]);
+        Mail::fake();
+        $player = $this->pay($this->register(['member_order' => $this->member()]))->contestPlayer;
+
+        $more = app(Contest::class)->buyMore($player, 5, null, true);
+        $this->assertSame(12000, $more->amount_cents);
+        $this->pay($more);
+        $this->assertSame(4 + 5, $player->fresh()->credits());
+
+        $plain = app(Contest::class)->buyMore($player, 5);
+        $this->assertSame(11000, $plain->amount_cents);
+        $this->pay($plain);
+        $this->assertSame(9, $player->fresh()->credits());
+        $this->assertSame(5, $player->selections()->where('source', 'assigned')->count());
     }
 }

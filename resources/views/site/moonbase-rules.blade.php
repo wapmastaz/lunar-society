@@ -12,10 +12,11 @@
 
     <h2>3. How to enter</h2>
     <ul>
-        <li>Register with your full name, membership number, email address and your chosen zone number, and accept these rules.</li>
+        <li>Register with your full name, membership number and email address, and accept these rules.</li>
         <li>A standard entry is ${{ number_format(($packages[1] ?? 2500) / 100) }} for one zone selection. Prepaid packages: @foreach ($packages as $n => $cents){{ $n }} for ${{ number_format($cents / 100) }}{{ $loop->last ? '.' : ', ' }}@endforeach</li>
         <li>${{ number_format(config('contest.fund_per_selection_cents') / 100) }} of every selection goes to our Fallen Astronauts Educational Fund.</li>
         <li>Each of the {{ number_format(\App\Services\Contest::totalQuadrants()) }} zones can be held by only one player. A zone is reserved once payment is confirmed. Selections cannot be changed after they are submitted.</li>
+        <li>Zones are assigned to the player at random by an automated draw when payment is confirmed. A player may instead pay a one-time ${{ number_format(\App\Services\Contest::choiceFeeCents() / 100) }} fee per order to choose the zones themselves. The Lunar Society does not choose or change any player's zones. The choice fee is not part of the donation to the Fund and does not improve any player's chances beyond the zone chosen.</li>
     </ul>
 
     <h2>4. Free entry</h2>

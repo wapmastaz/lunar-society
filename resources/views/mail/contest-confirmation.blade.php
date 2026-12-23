@@ -33,7 +33,11 @@ In January 2027 you can renew for only **${{ config('lunar.holiday_offer.renewal
 Your first zone's hold ran out before your payment arrived, so it is waiting for you as a selection to pick again.
 @endif
 
+@if ($player->credits() > 0)
 Pick your remaining zones any time from your private player page. Each pick is final, and every zone can only be held by one player, so the good spots go fast.
+@else
+Your zones were drawn at random and are final. Every zone can only be held by one player. You can see them any time on your private player page.
+@endif
 
 <x-mail::button :url="$player->dashboardUrl()" color="primary">
 Go to my player page

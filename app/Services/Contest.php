@@ -85,6 +85,12 @@ class Contest
         return $prize;
     }
 
+    /** Extra charge for picking your own zones; without it we assign them at random. */
+    public static function choiceFeeCents(): int
+    {
+        return (int) config('contest.choice_fee_cents');
+    }
+
     public static function acresPerQuadrant(): int
     {
         return (int) round((int) config('contest.acres') / max(1, self::totalQuadrants()));
@@ -144,7 +150,7 @@ class Contest
     /**
      * Register (or update) a player and start their first package, holding their first zone during checkout.
      *
-     * @param  array{member_order?: Order|null, join?: bool, full_name: string, email: string, phone?: string|null, address?: string|null, gender?: string|null, age?: int|null, occupation?: string|null, zone: int, package: int, marketing_opt_in?: bool, referral_code?: string|null, ip_address?: string|null}  $data
+     * @param  array{member_order?: Order|null, join?: bool, full_name: string, email: string, phone?: string|null, address?: string|null, gender?: string|null, age?: int|null, occupation?: string|null, zone?: int|null, choose?: bool, package: int, marketing_opt_in?: bool, referral_code?: string|null, ip_address?: string|null}  $data
      */
     public function register(array $data): Order
     {
@@ -162,9 +168,14 @@ class Contest
         }
 
         $price = self::packagePrice($data['package']) ?? throw new ContestException('Please choose a package.');
-        $this->ensureQuadrant($data['quadrant']);
+        $choose = (bool) ($data['choose'] ?? false);
+        $choiceCents = $choose ? self::choiceFeeCents() : 0;
 
-        return DB::transaction(function () use ($data, $member, $membership, $price) {
+        if ($choose) {
+            $this->ensureQuadrant((int) ($data['quadrant'] ?? 0));
+        }
+
+        return DB::transaction(function () use ($data, $member, $membership, $price, $choose, $choiceCents) {
             $player = $this->upsertPlayer($data, $member);
             $membershipCents = $membership?->currentPriceCents() ?? 0;
             $holdUntil = now()->addMinutes((int) config('lunar.hold_minutes'));
@@ -172,7 +183,7 @@ class Contest
             $order = Order::create([
                 'product_id' => self::product()->id,
                 'status' => OrderStatus::Pending,
-                'amount_cents' => $price + $membershipCents,
+                'amount_cents' => $price + $choiceCents + $membershipCents,
                 'processing_fee_cents' => 0,
                 'email' => $player->email,
                 'buyer_name' => $player->full_name,
@@ -187,9 +198,10 @@ class Contest
                 'contest_selections' => $data['package'],
                 'contest_membership_product_id' => $membership?->id,
                 'contest_membership_cents' => $membershipCents,
+                'contest_choice_cents' => $choiceCents,
             ]);
 
-            $this->hold($player, $order, $data['quadrant'], $holdUntil);
+            $this->hold($player, $order, $choose ? (int) $data['quadrant'] : $this->randomOpenZones(1)[0], $holdUntil, ! $choose);
 
             return $order;
         });
@@ -198,7 +210,7 @@ class Contest
     /**
      * Another package for an existing player; they pick the zones on their page after paying.
      */
-    public function buyMore(ContestPlayer $player, int $package, ?string $ip = null): Order
+    public function buyMore(ContestPlayer $player, int $package, ?string $ip = null, bool $choose = false): Order
     {
         $this->ensureOpen();
         $price = self::packagePrice($package) ?? throw new ContestException('Please choose a package.');
@@ -214,7 +226,8 @@ class Contest
         return Order::create([
             'product_id' => self::product()->id,
             'status' => OrderStatus::Pending,
-            'amount_cents' => $price,
+            'amount_cents' => $price + ($choose ? self::choiceFeeCents() : 0),
+            'contest_choice_cents' => $choose ? self::choiceFeeCents() : 0,
             'processing_fee_cents' => 0,
             'email' => $player->email,
             'buyer_name' => $player->full_name,
@@ -246,6 +259,12 @@ class Contest
             ->where('order_id', $order->id)
             ->where('status', ContestSelection::HELD)
             ->update(['status' => ContestSelection::CONFIRMED, 'hold_expires_at' => null]);
+
+        // Players who did not pay to choose get their zones drawn at random, now that the payment is in.
+        if ((int) $order->contest_choice_cents === 0) {
+            $have = $player->selections()->where('order_id', $order->id)->where('status', ContestSelection::CONFIRMED)->count();
+            $this->assignRandom($player, $order, (int) $order->contest_selections - $have);
+        }
 
         if (! $player->member_number && $order->member_number) {
             $player->update(['member_number' => $order->member_number, 'member_order_id' => $order->id]);
@@ -483,13 +502,68 @@ class Contest
         ]);
     }
 
-    protected function hold(ContestPlayer $player, Order $order, int $quadrant, CarbonInterface $until): void
+    /**
+     * Random open zones, drawn with a cryptographically secure generator. Nobody on our side picks them.
+     *
+     * @return list<int>
+     */
+    protected function randomOpenZones(int $count): array
+    {
+        $taken = array_flip(ContestSelection::query()->pluck('quadrant')->map(fn ($q) => (int) $q)->all());
+        $open = [];
+
+        for ($zone = 1, $max = self::openQuadrants(); $zone <= $max; $zone++) {
+            if (! isset($taken[$zone])) {
+                $open[] = $zone;
+            }
+        }
+
+        if (count($open) < $count) {
+            throw new ContestException('There are no open zones left to assign right now.');
+        }
+
+        // Partial Fisher-Yates shuffle.
+        for ($i = 0; $i < $count; $i++) {
+            $j = random_int($i, count($open) - 1);
+            [$open[$i], $open[$j]] = [$open[$j], $open[$i]];
+        }
+
+        return array_slice($open, 0, $count);
+    }
+
+    /** Assign up to $count random zones to a paid order. Zones that cannot be assigned stay as selections to pick. */
+    protected function assignRandom(ContestPlayer $player, Order $order, int $count): void
+    {
+        while ($count > 0) {
+            try {
+                $zones = $this->randomOpenZones($count);
+            } catch (ContestException) {
+                return;
+            }
+
+            foreach ($zones as $zone) {
+                try {
+                    $player->selections()->create([
+                        'order_id' => $order->id,
+                        'quadrant' => $zone,
+                        'source' => 'assigned',
+                        'status' => ContestSelection::CONFIRMED,
+                    ]);
+                    $count--;
+                } catch (UniqueConstraintViolationException) {
+                    // Taken a moment ago by someone else: draw again.
+                }
+            }
+        }
+    }
+
+    protected function hold(ContestPlayer $player, Order $order, int $quadrant, CarbonInterface $until, bool $assigned = false): void
     {
         try {
             $player->selections()->create([
                 'order_id' => $order->id,
                 'quadrant' => $quadrant,
-                'source' => 'purchase',
+                'source' => $assigned ? 'assigned' : 'purchase',
                 'status' => ContestSelection::HELD,
                 'hold_expires_at' => $until,
             ]);
