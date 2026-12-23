@@ -291,6 +291,11 @@ new #[Layout('layouts::site')] #[Title('Registration and Enrollment')] class ext
 
         $this->orderUuid = $order->uuid;
         $this->step = 2;
+
+        // For the TikTok Pixel: checkout has started, with the membership as content_id.
+        $item = $order->trackingItem();
+        $value = round($order->amount_cents / 100, 2);
+        $this->dispatch('tiktok-initiate-checkout', params: ['content_type' => 'product', 'content_id' => $item['id'], 'content_name' => $item['name'], 'value' => $value, 'currency' => 'USD', 'contents' => [['content_id' => $item['id'], 'content_type' => 'product', 'content_name' => $item['name'], 'price' => $value, 'quantity' => 1]]]);
     }
 
     public function back(): void
@@ -307,6 +312,15 @@ new #[Layout('layouts::site')] #[Title('Registration and Enrollment')] class ext
 }; ?>
 
 <x-claim-shell :step="$step">
+    @if (config('lunar.tiktok_pixel_id') && app()->isProduction())
+        <span hidden x-data @tiktok-initiate-checkout.window="window.ttq && ttq.track('InitiateCheckout', $event.detail.params)"></span>
+    @endif
+    @if ($this->selectedTier)
+        @include('partials.tiktok-event', [
+            'event' => 'ViewContent',
+            'params' => ['content_type' => 'product', 'content_id' => $this->selectedTier->code, 'content_name' => $this->selectedTier->name, 'value' => round($this->selectedTier->price_cents / 100, 2), 'currency' => 'USD', 'contents' => [['content_id' => $this->selectedTier->code, 'content_type' => 'product', 'content_name' => $this->selectedTier->name, 'price' => round($this->selectedTier->price_cents / 100, 2), 'quantity' => 1]]],
+        ])
+    @endif
     @if ($step === 1)
         <form wire:submit="reserve" novalidate>
             <div class="text-center">

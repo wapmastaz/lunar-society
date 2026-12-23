@@ -63,4 +63,15 @@ class TiktokPixelTest extends TestCase
         $pending = Order::create(['product_id' => Product::firstWhere('slug', 'member')->id, 'status' => OrderStatus::Pending, 'amount_cents' => 7900, 'email' => 'b@example.test']);
         $this->get(route('orders.show', $pending))->assertOk()->assertDontSee('ttq-purchase-', false);
     }
+
+    public function test_claim_page_sends_view_content_with_the_tier_as_content_id(): void
+    {
+        $this->seed(\Database\Seeders\TierSeeder::class);
+        $this->app['env'] = 'production';
+
+        $this->get('/claim')->assertOk()
+            ->assertSee('ViewContent', false)
+            ->assertSee('content_id', false)
+            ->assertSee('tiktok-initiate-checkout', false);
+    }
 }
