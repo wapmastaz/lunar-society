@@ -265,6 +265,7 @@ new #[Layout('layouts::site')] #[Title('The Virtual Moon Base Game')] class exte
                     </li>
                 @endforeach
             </ol>
+            <p class="mx-auto mt-6 max-w-2xl text-center text-sm text-zinc-300">Membership in The Lunar Society is required to play. Not a member yet? Tick "I am not a member yet" on the form below and join with your entry.</p>
         </section>
 
         {{-- Prizes --}}

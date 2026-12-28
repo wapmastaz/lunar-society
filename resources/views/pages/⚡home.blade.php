@@ -372,6 +372,17 @@ new #[Layout('layouts::site', ['overlayHeader' => true])] #[Title('Be Part of Hi
     </section>
 
 
+    {{-- Peace in Space --}}
+    <section aria-labelledby="peace-heading" class="mx-auto mt-24 max-w-4xl px-4 text-center sm:px-6" data-reveal>
+        <p class="eyebrow">Galactic Peace</p>
+        <h2 id="peace-heading" class="mt-4 font-display text-4xl text-white sm:text-5xl">Keep space <span class="text-gold">peaceful</span></h2>
+        <p class="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-zinc-300">The Lunar Society was founded to foster peace in space and to speak up for no wars off Earth. Our planet has conflicts enough. Do you support keeping space peaceful and preventing hostilities beyond Earth? Stand with us and help build a community of people who do.</p>
+        <div class="mt-8 flex flex-wrap justify-center gap-3">
+            <a href="{{ route('souvenirs') }}" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-b from-gold-light to-gold px-6 py-3.5 font-bold text-ink shadow-lg shadow-gold/25 transition hover:brightness-110">Join The Lunar Society <flux:icon.chevron-right class="size-5" /></a>
+            <a href="{{ route('charter') }}" class="inline-flex items-center gap-2 rounded-xl border border-gold/50 px-6 py-3.5 font-semibold text-gold-light transition hover:bg-gold/10">Read our Charter</a>
+        </div>
+    </section>
+
     {{-- Fallen Astronauts Educational Fund --}}
     <section aria-labelledby="fund-heading" class="mx-auto mt-24 max-w-5xl px-4 text-center sm:px-6" data-reveal>
         <p class="eyebrow">Our charity project</p>
