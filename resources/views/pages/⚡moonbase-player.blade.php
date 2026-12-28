@@ -117,7 +117,7 @@ new #[Layout('layouts::site')] #[Title('My Moon Base Contest zones')] class exte
     @endif
 
     <div class="mt-10 grid items-start gap-8 lg:grid-cols-[1.4fr_1fr]">
-        <x-moon-map wire:key="map-{{ $this->selections->count() }}" :selectable="$open && $this->credits > 0" model="quadrant" :mine="$this->selections->pluck('quadrant')->all()" />
+        <x-moon-map wire:key="map-{{ $this->selections->count() }}" :selectable="$open && $this->credits > 0" model="quadrant" :mine="$this->selections->pluck('quadrant')->all()" :focus="$this->selections->first()?->quadrant" />
 
         <div class="space-y-6">
             @if (! $open)
@@ -176,12 +176,13 @@ new #[Layout('layouts::site')] #[Title('My Moon Base Contest zones')] class exte
 
             <div class="panel p-6">
                 <h2 class="text-xl font-semibold text-white">My zones</h2>
+                <p class="mt-1 text-xs text-zinc-400">Tap a zone to pinpoint it on the map.</p>
                 @if ($this->selections->isEmpty())
                     <p class="mt-2 text-sm text-zinc-400">None yet.</p>
                 @else
                     <ul class="mt-3 flex flex-wrap gap-2">
                         @foreach ($this->selections as $selection)
-                            <li class="rounded-lg bg-emerald-500/15 px-2.5 py-1 font-mono text-sm text-emerald-200">{{ $selection->label() }}</li>
+                            <li><button type="button" @click="$dispatch('map-focus', { quadrant: {{ $selection->quadrant }} }); document.getElementById('moonmap-goto')?.scrollIntoView({ behavior: 'smooth', block: 'center' })" class="rounded-lg bg-emerald-500/15 px-2.5 py-1 font-mono text-sm text-emerald-200 hover:bg-emerald-500/25" title="Show on the map">{{ $selection->label() }}</button></li>
                         @endforeach
                     </ul>
                 @endif

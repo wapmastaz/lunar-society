@@ -290,6 +290,11 @@ new #[Layout('layouts::site')] #[Title('The Virtual Moon Base Game')] class exte
                 <h2 id="map-heading" class="font-display text-4xl text-white sm:text-5xl">The contest map</h2>
                 <p class="mx-auto mt-3 max-w-2xl text-zinc-300">Start with the whole Moon, zoom into our perimeter at the lunar South Pole, then explore its {{ number_format($total) }} numbered zones and see which are still available.</p>
             </div>
+            <dl class="mx-auto mt-8 grid max-w-3xl grid-cols-3 gap-3 text-center">
+                <div class="panel px-3 py-4"><dt class="text-xs uppercase tracking-wide text-zinc-400">Total area</dt><dd class="font-display text-2xl text-gold sm:text-3xl">{{ number_format((int) config('contest.acres')) }} acres</dd></div>
+                <div class="panel px-3 py-4"><dt class="text-xs uppercase tracking-wide text-zinc-400">Zones</dt><dd class="font-display text-2xl text-white sm:text-3xl">{{ number_format($total) }}</dd></div>
+                <div class="panel px-3 py-4"><dt class="text-xs uppercase tracking-wide text-zinc-400">Each zone</dt><dd class="font-display text-2xl text-white sm:text-3xl">about {{ number_format(\App\Services\Contest::acresPerQuadrant()) }} acres</dd></div>
+            </dl>
             <x-moon-map class="mx-auto mt-8 max-w-3xl" :selectable="$open && ! $this->order" model="quadrant" :selected="$quadrant" />
         </section>
 

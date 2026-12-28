@@ -76,6 +76,12 @@ export default function moonMap(config) {
             this.load();
             this.timer = setInterval(() => this.load(), 30000);
 
+            // Pinpoint a zone straight away (the player's own zone).
+            if (config.focus) {
+                this.goTo = String(config.focus);
+                this.jump();
+            }
+
             if (this.$wire && config.model) {
                 this.$watch('selected', (value) => this.$wire.set(config.model, value, false));
             }

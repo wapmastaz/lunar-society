@@ -1,4 +1,4 @@
-@props(['selectable' => false, 'model' => null, 'mine' => [], 'selected' => null])
+@props(['selectable' => false, 'model' => null, 'mine' => [], 'selected' => null, 'focus' => null])
 
 {{-- Moon Base Contest map: whole Moon, the South Pole perimeter, then the numbered zones. --}}
 <div
@@ -11,7 +11,9 @@
         model: @js($model),
         mine: @js(array_values($mine)),
         selected: @js($selected),
+        focus: @js($focus),
     })"
+    @map-focus.window="goTo = $event.detail.quadrant; jump()"
     wire:ignore
     {{ $attributes->class('rounded-3xl border border-white/10 bg-ink-deep p-3 sm:p-5') }}
 >
