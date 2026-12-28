@@ -266,6 +266,7 @@ new #[Layout('layouts::site')] #[Title('The Virtual Moon Base Game')] class exte
                 @endforeach
             </ol>
             <p class="mx-auto mt-6 max-w-2xl text-center text-sm text-zinc-300">Membership in The Lunar Society is required to play. Not a member yet? Tick "I am not a member yet" on the form below and join with your entry.</p>
+            <p class="mx-auto mt-3 max-w-2xl text-center text-sm text-zinc-400">The Lunar Society stands for peace in space and no wars off Earth. In the news: <a href="https://futurism.com/space/nasa-moon-base-military-protection" target="_blank" rel="noopener noreferrer" class="text-gold underline underline-offset-2">Futurism, "NASA Says Its Moon Base Will Need Military Protection"</a></p>
         </section>
 
         {{-- Prizes --}}

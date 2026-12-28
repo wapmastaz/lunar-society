@@ -381,6 +381,7 @@ new #[Layout('layouts::site', ['overlayHeader' => true])] #[Title('Be Part of Hi
             <a href="{{ route('souvenirs') }}" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-b from-gold-light to-gold px-6 py-3.5 font-bold text-ink shadow-lg shadow-gold/25 transition hover:brightness-110">Join The Lunar Society <flux:icon.chevron-right class="size-5" /></a>
             <a href="{{ route('charter') }}" class="inline-flex items-center gap-2 rounded-xl border border-gold/50 px-6 py-3.5 font-semibold text-gold-light transition hover:bg-gold/10">Read our Charter</a>
         </div>
+        <p class="mt-8 text-sm text-zinc-400">In the news: <a href="https://futurism.com/space/nasa-moon-base-military-protection" target="_blank" rel="noopener noreferrer" class="text-gold underline underline-offset-2">Futurism, "NASA Says Its Moon Base Will Need Military Protection"</a></p>
     </section>
 
     {{-- Fallen Astronauts Educational Fund --}}
