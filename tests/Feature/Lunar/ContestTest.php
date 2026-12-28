@@ -413,4 +413,36 @@ class ContestTest extends TestCase
         $this->assertSame(9, $player->fresh()->credits());
         $this->assertSame(5, $player->selections()->where('source', 'assigned')->count());
     }
+
+    public function test_join_and_play_uses_the_new_year_combo_after_the_december_offer(): void
+    {
+        config(['contest.open' => true]);
+        $this->seed(\Database\Seeders\ProductSeeder::class);
+
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-30 12:00', 'America/New_York'));
+        $this->assertSame('holiday-member', Contest::joinMembership()->slug);
+
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-02 12:00', 'America/New_York'));
+        $this->assertSame('new-year-combo', Contest::joinMembership()->slug);
+        $order = $this->register(['join' => true, 'choose' => false, 'email' => 'new@example.test', 'package' => 1]);
+        $this->assertSame(5800 + 2500, $order->amount_cents);
+
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2027-07-01 12:00', 'America/New_York'));
+        $this->assertSame('member', Contest::joinMembership()->slug);
+    }
+
+    public function test_game_landing_page_explains_the_combo_and_the_home_page_offers_two_paths(): void
+    {
+        $this->seed(\Database\Seeders\ProductSeeder::class);
+
+        $this->get('/game')->assertOk()
+            ->assertSee('Be a')->assertSee('You must be a Lunar Society member to play')
+            ->assertSee('New Year Combo Special')->assertSee('$83')->assertSee('$104')->assertSee('June 30, 2027')
+            ->assertSee('How to register');
+
+        $this->get('/')->assertOk()
+            ->assertSee('Join Our 1,000 Founders List')
+            ->assertSee('Already Registered? Click Here to Play Our Game')
+            ->assertSee('Be a Gamer');
+    }
 }

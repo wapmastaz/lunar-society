@@ -13,7 +13,10 @@ You are now a player in one of the most unique games in the world: the **Virtual
 
 <x-mail::panel>
 **Your entry:** {{ $order->contest_selections }} {{ str('selection')->plural((int) $order->contest_selections) }} ({{ '$'.number_format($order->contestCents() / 100, 2) }})<br>
-**Membership number:** {{ $player->memberNumberLabel() ?? $order->memberNumberLabel() }}<br>
+**Your membership number:** {{ $player->memberNumberLabel() ?? $order->memberNumberLabel() }} (keep it, you will need it to play again)<br>
+@if ($order->contestMembership?->slug === 'new-year-combo')
+**Membership valid through:** {{ config('lunar.new_year_combo.expires') }}<br>
+@endif
 @if ($picked->isNotEmpty())
 **Your zone{{ $picked->count() > 1 ? 's' : '' }}:** {{ $picked->map->label()->implode(', ') }}<br>
 @endif
@@ -28,6 +31,12 @@ Your **{{ $order->contestMembership->name }}** ({{ '$'.number_format($order->con
 In January 2027 you can renew for only **${{ config('lunar.holiday_offer.renewal_price') }}** instead of $79. We'll email you how.
 @endif
 @endif
+
+## How your game entry works
+
+1. **Your zone{{ $order->contest_selections > 1 ? 's' : '' }}:** @if ($picked->isNotEmpty()){{ $picked->map->label()->implode(', ') }}@else waiting for you on your player page @endif. Each zone can only be held by one player, and every zone is final.
+2. **The game:** when the official Moon Base location is designated, the player whose zone is closest wins the Grand Prize. See the [official rules]({{ route('moonbase.rules') }}).
+3. **Your player page:** use the button below any time to see your zones and get more.
 
 @if ($picked->isEmpty() && $order->contest_selections)
 Your first zone's hold ran out before your payment arrived, so it is waiting for you as a selection to pick again.

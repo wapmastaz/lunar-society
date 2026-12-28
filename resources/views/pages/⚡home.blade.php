@@ -35,7 +35,12 @@ new #[Layout('layouts::site', ['overlayHeader' => true])] #[Title('Be Part of Hi
                 <a href="{{ route('charter') }}" class="transition hover:text-gold-light">Founders Charter</a>
             </h1>
             <div class="animate-rise mt-7" style="--reveal-delay: 200ms">
-                <flux:button href="{{ route('claim') }}" variant="primary" icon:trailing="chevron-right" class="animate-glow h-14 rounded-full px-9 font-charter-title text-lg font-bold uppercase tracking-[0.12em]">Quick Registry</flux:button>
+                <p class="font-charter-title text-lg font-bold uppercase tracking-[0.12em] text-zinc-100 sm:text-xl">Welcome to The Lunar Society</p>
+                <p class="mx-auto mt-3 max-w-xl font-charter text-lg text-zinc-300">Fostering peace in space. Choose how you would like to take part.</p>
+                <div class="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+                    <flux:button href="{{ route('claim') }}" variant="primary" icon:trailing="chevron-right" class="animate-glow h-14 rounded-full px-8 font-charter-title text-base font-bold uppercase tracking-[0.08em]">Join Our {{ number_format(config('lunar.capacity')) }} Founders List</flux:button>
+                    <flux:button href="{{ route('game') }}" variant="ghost" icon:trailing="chevron-right" class="h-14 rounded-full border border-gold/60 px-8 font-charter-title text-base font-bold uppercase tracking-[0.08em] text-gold hover:text-gold-light">Already Registered? Click Here to Play Our Game</flux:button>
+                </div>
             </div>
             <div aria-hidden="true" class="animate-rise mx-auto mt-9 flex max-w-xs items-center gap-3 text-gold" style="--reveal-delay: 240ms"><span class="h-px flex-1 bg-gradient-to-r from-transparent to-gold"></span><flux:icon.star variant="solid" class="size-4" /><span class="h-px flex-1 bg-gradient-to-l from-transparent to-gold"></span></div>
 
@@ -50,7 +55,7 @@ new #[Layout('layouts::site', ['overlayHeader' => true])] #[Title('Be Part of Hi
 
             <div class="animate-rise mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row" style="--reveal-delay: 440ms">
                 <flux:button href="{{ route('charter') }}" variant="ghost" icon:trailing="arrow-right" class="h-12 rounded-full border border-gold/50 px-6 text-base text-gold hover:text-gold-light">Read the full Charter</flux:button>
-                <flux:button href="{{ route('claim') }}" variant="primary" icon:trailing="chevron-right" class="h-12 rounded-full px-6 text-base">Quick Registry</flux:button>
+                <flux:button href="{{ route('claim') }}" variant="primary" icon:trailing="chevron-right" class="h-12 rounded-full px-6 text-base">Join Our {{ number_format(config('lunar.capacity')) }} Founders List</flux:button>
             </div>
         </div>
     </section>

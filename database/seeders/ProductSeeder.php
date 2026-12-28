@@ -88,6 +88,16 @@ class ProductSeeder extends Seeder
                 'ships' => false,
                 'sort' => 9,
             ],
+            'new-year-combo' => [
+                'name' => 'New Year Combo Membership',
+                'tagline' => 'Membership through June 30, 2027, with your game entry',
+                'description' => 'A Lunar Society membership valid through '.config('lunar.new_year_combo.expires').', sold together with one Virtual Moon Base Game entry. Your personalized Members certificate is emailed to you. Nothing is shipped, and it does not include a Founder slot.',
+                'highlights' => ['Membership through '.config('lunar.new_year_combo.expires'), 'A personalized Lunar Society Network Members certificate', 'Your name on our New Members list'],
+                'price' => $prices['new-year-combo'],
+                'ships' => false,
+                'listing' => 'members',
+                'sort' => 7,
+            ],
             'holiday-renewal' => [
                 'name' => '2027 Membership Renewal',
                 'tagline' => 'Special January renewal for December members',

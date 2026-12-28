@@ -221,7 +221,7 @@ class SiteTest extends TestCase
         $home = $this->get('/')->assertOk()->assertSee(route('charter'), false)->getContent();
         $logo = strpos($home, 'images/logo.webp');
         $title = strpos($home, 'Founders Charter</a>');
-        $quick = strpos($home, 'Quick Registry');
+        $quick = strpos($home, 'Join Our 1,000 Founders List');
         $this->assertNotFalse($logo);
         $this->assertNotFalse($title);
         $this->assertNotFalse($quick);

@@ -54,6 +54,8 @@
                         @endforeach
                     </nav>
 
+                    <a href="{{ route('game') }}" class="hidden h-10 items-center gap-2 rounded-lg border border-gold/60 px-4 text-sm font-semibold text-gold-light transition hover:bg-gold/10 md:inline-flex">Be a Gamer</a>
+
                     @if (config('lunar.fund.donate_url'))
                         <a href="{{ config('lunar.fund.donate_url') }}" target="_blank" rel="noopener" class="hidden h-10 items-center gap-2 rounded-lg border border-gold/60 px-4 text-sm font-semibold text-gold-light transition hover:bg-gold/10 md:inline-flex">
                             <flux:icon.heart variant="micro" class="size-4" /> Donate
@@ -141,6 +143,7 @@
                             <span class="text-gold">{{ number_format(config('lunar.capacity') - app(\App\Services\Registry::class)->claimedTotal()) }}</span> of {{ number_format(config('lunar.capacity')) }} slots left
                         </p>
                         <flux:button href="{{ route('claim') }}" variant="primary" icon:trailing="arrow-right" class="h-12 w-full text-base">Claim your Founder slot</flux:button>
+                        <a href="{{ route('game') }}" class="flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-gold/60 text-base font-semibold text-gold-light transition hover:bg-gold/10">Be a Gamer</a>
                         @if (config('lunar.fund.donate_url'))
                             <a href="{{ config('lunar.fund.donate_url') }}" target="_blank" rel="noopener" class="flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-gold/60 text-base font-semibold text-gold-light transition hover:bg-gold/10">
                                 <flux:icon.heart variant="micro" class="size-5" /> Donate to the Fund
@@ -187,6 +190,7 @@
                         @if (config('lunar.fund.donate_url'))
                             <a href="{{ config('lunar.fund.donate_url') }}" target="_blank" rel="noopener" class="hover:text-white">Donate to the Fund</a>
                         @endif
+                        <a href="{{ route('game') }}" class="hover:text-white">Be a Gamer</a>
                         <a href="{{ route('moonbase') }}" class="hover:text-white">Moon Base Game</a>
                     </nav>
                 </div>

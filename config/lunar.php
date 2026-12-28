@@ -80,6 +80,7 @@ return [
         'supporter' => env('LUNAR_SUPPORTER_PRICE', 49), // Contributor: Contributors list + gold e-certificate
         'member' => env('LUNAR_MEMBER_PRICE', 79), // 2027 Membership; follows member_price_schedule from 2027
         'holiday-member' => env('LUNAR_HOLIDAY_MEMBER_PRICE', 19), // December 2026 only, see holiday_offer
+        'new-year-combo' => env('LUNAR_NEW_YEAR_COMBO_PRICE', 58), // membership through June 30, 2027, sold with a game entry ($58 + $25 = $83)
         'special-lunar-package' => env('LUNAR_SPECIAL_PACKAGE_PRICE', 99), // moon dust vial + membership, ships (+ fee)
         'moon-dust-sample' => env('LUNAR_MOON_DUST_PRICE', 0), // replaced by the Special Lunar Package
         'misc' => 1, // pay-any-amount form; the buyer enters the price Dan quoted
@@ -103,6 +104,12 @@ return [
         'renew_until' => '2027-01-31',
         // Shown as the Q4 card of the fee table.
         'q4_from' => '2026-10-01',
+    ],
+
+    // New Year Combo: a membership through June 30, 2027 sold with one game entry, from the day after the December offer.
+    'new_year_combo' => [
+        'until' => '2027-06-30',
+        'expires' => 'June 30, 2027',
     ],
 
     'member_benefits' => [

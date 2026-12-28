@@ -345,6 +345,7 @@ new #[Layout('layouts::site')] #[Title('The Virtual Moon Base Game')] class exte
                         <button type="button" wire:click="startOver" class="mt-4 w-full text-center text-sm text-zinc-400 underline underline-offset-2 hover:text-white">Start over</button>
                     </div>
                 @else
+                    <p class="mx-auto mt-4 max-w-2xl text-center text-sm text-zinc-300">Enter your membership (or join with your entry), choose how you get your zones, then pay by card. Your membership number and zones are emailed to you right after. <a href="{{ route('game') }}" class="text-gold underline underline-offset-2">How registration works</a></p>
                     <form wire:submit="start" class="panel mt-8 space-y-6 p-6 sm:p-8" novalidate>
                         <div class="space-y-3">
                             <flux:field variant="inline">

@@ -52,7 +52,7 @@ class Product extends Model
     }
 
     /** Offerings that make the buyer a member (welcome e-card and Members certificate). */
-    public const MEMBERSHIPS = ['luna-bucks', 'moon-acreage', 'member', 'holiday-member', 'holiday-renewal', 'special-lunar-package'];
+    public const MEMBERSHIPS = ['luna-bucks', 'moon-acreage', 'member', 'holiday-member', 'holiday-renewal', 'new-year-combo', 'special-lunar-package'];
 
     /**
      * Fixed-price offerings in page order, highest first. The Founder tiers go
@@ -61,7 +61,7 @@ class Product extends Model
     public const PAGE_ORDER = ['luna-bucks', 'moon-acreage', 'special-lunar-package', 'member', 'supporter', 'founding-donor', 'holiday-member'];
 
     /** Bought through their own path (an amount form, a renewal link), never listed with the fixed offerings. */
-    public const UNLISTED = ['misc', 'open-contribution', 'holiday-renewal', 'moonbase-contest'];
+    public const UNLISTED = ['misc', 'open-contribution', 'holiday-renewal', 'new-year-combo', 'moonbase-contest'];
 
     /**
      * Today's price. The 2027 Membership fee follows the quarter you join in.
@@ -123,6 +123,7 @@ class Product extends Model
         return match ($this->slug) {
             'holiday-member' => self::holidayOfferOpen(),
             'holiday-renewal' => self::renewalWindowOpen(),
+            'new-year-combo' => self::comboOfferOpen(),
             default => true,
         };
     }
@@ -132,6 +133,14 @@ class Product extends Model
         $today = now('America/New_York')->toDateString();
 
         return $today >= config('lunar.holiday_offer.renew_from') && $today <= config('lunar.holiday_offer.renew_until');
+    }
+
+    /** The New Year Combo runs from the day after the December offer through the day its membership ends. */
+    public static function comboOfferOpen(): bool
+    {
+        $today = now('America/New_York')->toDateString();
+
+        return $today > config('lunar.holiday_offer.until') && $today <= config('lunar.new_year_combo.until');
     }
 
     public static function holidayOfferOpen(): bool
@@ -177,7 +186,7 @@ class Product extends Model
     {
         return match ($this->slug) {
             'supporter' => ['title' => 'Founding Contributor', 'file' => 'Founding-Contributor'],
-            'member', 'holiday-member', 'holiday-renewal', 'special-lunar-package', 'luna-bucks', 'moon-acreage' => ['title' => 'New Member', 'file' => 'New-Member'],
+            'member', 'holiday-member', 'holiday-renewal', 'new-year-combo', 'special-lunar-package', 'luna-bucks', 'moon-acreage' => ['title' => 'New Member', 'file' => 'New-Member'],
             default => null,
         };
     }

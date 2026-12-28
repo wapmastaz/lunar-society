@@ -107,11 +107,15 @@ class Contest
     }
 
     /**
-     * The membership a non-member buys with their entry: the December special while it runs, then the Annual Membership.
+     * The membership a non-member buys with their entry: the December special while it runs, then the New Year Combo membership (through June 30, 2027), then the Annual Membership.
      */
     public static function joinMembership(): ?Product
     {
-        $slug = Product::holidayOfferOpen() ? 'holiday-member' : 'member';
+        $slug = match (true) {
+            Product::holidayOfferOpen() => 'holiday-member',
+            Product::comboOfferOpen() => 'new-year-combo',
+            default => 'member',
+        };
         $product = Product::firstWhere('slug', $slug);
 
         return $product?->isAvailable() ? $product : null;

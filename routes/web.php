@@ -30,6 +30,7 @@ Route::view('disclaimer', 'site.disclaimer')->name('disclaimer');
 Route::view('fallen-astronauts-fund', 'site.fallen-astronauts-fund')->name('fund');
 
 // Virtual Moon Base Contest
+Route::view('game', 'site.game')->name('game');
 Route::livewire('moonbase', 'pages::moonbase')->name('moonbase');
 // The draft rules stay private until the game opens.
 Route::get('moonbase/rules', fn () => Contest::isOpen() ? view('site.moonbase-rules') : redirect()->route('moonbase'))->name('moonbase.rules');
