@@ -17,6 +17,9 @@ return [
     'domain' => env('LUNAR_DOMAIN', 'MrSuperTrump.com'), // CONFIRM
     'city' => env('LUNAR_CITY', 'Boca Raton, FL 33445'), // CONFIRM (welcome email said Delray Beach)
     'email' => env('LUNAR_EMAIL', 'MrSuperTrump77@gmail.com'),
+
+    // Blind copy of every order confirmation, comma separated. Empty means no copy.
+    'confirmation_bcc' => env('LUNAR_CONFIRMATION_BCC', ''),
     // Gets a "New payment" email, with the class, for every completed payment.
     'notify_email' => env('LUNAR_NOTIFY_EMAIL', env('LUNAR_EMAIL', 'MrSuperTrump77@gmail.com')),
     'phone' => env('LUNAR_PHONE'),

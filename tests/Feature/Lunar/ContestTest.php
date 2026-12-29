@@ -445,4 +445,16 @@ class ContestTest extends TestCase
             ->assertSee('Already Registered? Click Here to Play Our Game')
             ->assertSee('Be a Gamer');
     }
+
+    public function test_confirmation_emails_can_be_copied_to_an_owner_address(): void
+    {
+        config(['contest.open' => true, 'lunar.confirmation_bcc' => 'owner@example.test, second@example.test']);
+        Mail::fake();
+        $order = $this->pay($this->register(['member_order' => $this->member()]));
+
+        Mail::assertQueued(OrderConfirmation::class, fn ($m) => $m->order->is($order) && $m->hasBcc('owner@example.test') && $m->hasBcc('second@example.test'));
+
+        config(['lunar.confirmation_bcc' => '']);
+        $this->assertSame([], (new OrderConfirmation($order))->envelope()->bcc);
+    }
 }

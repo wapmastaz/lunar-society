@@ -40,6 +40,7 @@ class OrderConfirmation extends Mailable implements ShouldQueue
         return new Envelope(
             subject: $subject,
             replyTo: [new Address((string) config('lunar.email'), config('lunar.brand'))],
+            bcc: array_values(array_filter(array_map('trim', explode(',', (string) config('lunar.confirmation_bcc'))))),
         );
     }
 
