@@ -35,12 +35,19 @@ new #[Layout('layouts::site', ['overlayHeader' => true])] #[Title('Be Part of Hi
                 <a href="{{ route('charter') }}" class="transition hover:text-gold-light">Founders Charter</a>
             </h1>
             <div class="animate-rise mt-7" style="--reveal-delay: 200ms">
-                <p class="font-charter-title text-lg font-bold uppercase tracking-[0.12em] text-zinc-100 sm:text-xl">Welcome to The Lunar Society</p>
-                <p class="mx-auto mt-3 max-w-xl font-charter text-lg text-zinc-300">Fostering peace in space. Choose how you would like to take part.</p>
+                @php
+                    $entry = (int) (\App\Services\Contest::packages()[1] ?? 2500);
+                    $comboCents = (int) round(((float) config('lunar.offerings.new-year-combo')) * 100) + $entry;
+                    $regularCents = (int) round(((float) config('lunar.offerings.member')) * 100) + $entry;
+                @endphp
+                <p class="font-charter-title text-xl font-bold uppercase tracking-[0.12em] text-zinc-100 sm:text-2xl">Welcome to The Lunar Society Network</p>
+                <p class="mx-auto mt-3 max-w-xl font-charter text-lg text-zinc-300">We are a growing community fostering peace in space. Join our Founders List, or play our Virtual Moon Base Game.</p>
                 <div class="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
                     <flux:button href="{{ route('claim') }}" variant="primary" icon:trailing="chevron-right" class="animate-glow h-14 rounded-full px-8 font-charter-title text-base font-bold uppercase tracking-[0.08em]">Join Our {{ number_format(config('lunar.capacity')) }} Founders List</flux:button>
-                    <flux:button href="{{ route('game') }}" variant="ghost" icon:trailing="chevron-right" class="h-14 rounded-full border border-gold/60 px-8 font-charter-title text-base font-bold uppercase tracking-[0.08em] text-gold hover:text-gold-light">Already Registered? Click Here to Play Our Game</flux:button>
+                    <flux:button href="{{ route('game') }}" variant="ghost" icon:trailing="chevron-right" class="h-14 rounded-full border border-gold/60 px-8 font-charter-title text-base font-bold uppercase tracking-[0.08em] text-gold hover:text-gold-light">Be a Gamer</flux:button>
                 </div>
+                <p class="mt-4 text-zinc-300"><a href="{{ route('moonbase') }}" class="font-semibold text-gold underline underline-offset-4 hover:text-gold-light">Already Registered? Click Here to Play Our Game</a></p>
+                <p class="mx-auto mt-4 max-w-xl rounded-xl border border-gold/30 bg-gold/5 px-4 py-3 text-sm text-zinc-200"><span class="font-semibold text-gold">New Year Combo Special:</span> join and play for ${{ number_format($comboCents / 100) }} (a ${{ number_format($regularCents / 100) }} value), with membership through {{ config('lunar.new_year_combo.expires') }}.</p>
             </div>
             <div aria-hidden="true" class="animate-rise mx-auto mt-9 flex max-w-xs items-center gap-3 text-gold" style="--reveal-delay: 240ms"><span class="h-px flex-1 bg-gradient-to-r from-transparent to-gold"></span><flux:icon.star variant="solid" class="size-4" /><span class="h-px flex-1 bg-gradient-to-l from-transparent to-gold"></span></div>
 
