@@ -90,7 +90,7 @@ new #[Layout('layouts::site', ['overlayHeader' => true])] #[Title('Be Part of Hi
                 <div>
                     <h3 class="text-lg font-semibold text-white">Membership requirements</h3>
                     <p class="mt-2 text-zinc-300">Only Lunar Society members can play. Already a member? Use your membership number. New? The combo makes you a member and enters you in the game in one step. Your membership is valid through {{ $comboExpires }}.</p>
-                    <p class="mt-2 text-sm text-zinc-400">The combo is available from January 1, 2027. Until December 31 the December Holiday special applies.</p>
+                    <p class="mt-2 text-sm text-zinc-400">The combo is available from January 1, 2027.</p>
                 </div>
                 <div>
                     <h3 class="text-lg font-semibold text-white">How to register</h3>

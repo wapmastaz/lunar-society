@@ -5,8 +5,6 @@
     $comboTotal = $comboMembership + $entry;
     $regularTotal = (int) round(((float) config('lunar.offerings.member')) * 100) + $entry;
     $expires = config('lunar.new_year_combo.expires');
-    $holiday = \App\Models\Product::holidayOfferOpen();
-    $holidayTotal = (int) round(((float) config('lunar.offerings.holiday-member')) * 100) + $entry;
     $money = fn (int $cents) => '$'.number_format($cents / 100);
 @endphp
 <x-layouts::site title="Be a Gamer: The Virtual Moon Base Game">
@@ -47,7 +45,7 @@
                     <p class="mt-3 text-zinc-300">The annual membership ({{ $money($regularTotal - $entry) }}) plus one game entry. You save {{ $money($regularTotal - $comboTotal) }}.</p>
                 </div>
             </div>
-            <p class="mt-4 text-sm text-zinc-400">Your membership is valid through {{ $expires }}. The combo is available from January 1, 2027.@if ($holiday) Until December 31 the December Holiday special applies instead: join for {{ $money((int) round(((float) config('lunar.offerings.holiday-member')) * 100)) }} and play for {{ $money($holidayTotal) }} in total.@endif</p>
+            <p class="mt-4 text-sm text-zinc-400">Your membership is valid through {{ $expires }}. The combo is available from January 1, 2027.</p>
         </section>
 
         <section class="mt-14" data-reveal aria-labelledby="how-to">
