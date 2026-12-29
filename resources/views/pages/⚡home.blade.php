@@ -67,6 +67,48 @@ new #[Layout('layouts::site', ['overlayHeader' => true])] #[Title('Be Part of Hi
         </div>
     </section>
 
+    {{-- New Year Combo Special: the full offer, right under the welcome --}}
+    @php
+        $gameEntry = (int) (\App\Services\Contest::packages()[1] ?? 2500);
+        $comboMember = (int) round(((float) config('lunar.offerings.new-year-combo')) * 100);
+        $comboTotal = $comboMember + $gameEntry;
+        $regularMember = (int) round(((float) config('lunar.offerings.member')) * 100);
+        $regularTotal = $regularMember + $gameEntry;
+        $comboExpires = config('lunar.new_year_combo.expires');
+    @endphp
+    <section id="combo" aria-labelledby="combo-heading" class="mx-auto max-w-5xl scroll-mt-6 px-4 pb-16 sm:px-6" data-reveal>
+        <div class="rounded-3xl border-2 border-gold bg-gradient-to-br from-[#2a1d05] via-panel to-[#0d1530] p-8 sm:p-10">
+            <p class="font-mono text-xs uppercase tracking-[0.3em] text-gold">New Year Combo Special</p>
+            <h2 id="combo-heading" class="mt-3 font-display text-4xl text-white sm:text-5xl">Join and play for ${{ number_format($comboTotal / 100) }}</h2>
+            <p class="mt-4 text-lg leading-relaxed text-zinc-200">One payment gets you a Lunar Society membership through <strong class="text-white">{{ $comboExpires }}</strong> ({{ '$'.number_format($comboMember / 100) }}) and your first entry in the Virtual Moon Base Game ({{ '$'.number_format($gameEntry / 100) }}).</p>
+            <div class="mt-6 grid gap-4 sm:grid-cols-3">
+                <div class="rounded-2xl border border-gold/30 bg-ink/40 p-5 text-center"><p class="text-xs uppercase tracking-wide text-zinc-400">Combo price</p><p class="mt-1 font-display text-4xl text-gold">${{ number_format($comboTotal / 100) }}</p></div>
+                <div class="rounded-2xl border border-white/10 bg-ink/40 p-5 text-center"><p class="text-xs uppercase tracking-wide text-zinc-400">Regular value</p><p class="mt-1 font-display text-4xl text-zinc-400 line-through decoration-gold/70">${{ number_format($regularTotal / 100) }}</p></div>
+                <div class="rounded-2xl border border-emerald-400/30 bg-ink/40 p-5 text-center"><p class="text-xs uppercase tracking-wide text-zinc-400">You save</p><p class="mt-1 font-display text-4xl text-emerald-300">${{ number_format(($regularTotal - $comboTotal) / 100) }}</p></div>
+            </div>
+            <div class="mt-8 grid gap-6 md:grid-cols-2">
+                <div>
+                    <h3 class="text-lg font-semibold text-white">Membership requirements</h3>
+                    <p class="mt-2 text-zinc-300">Only Lunar Society members can play. Already a member? Use your membership number. New? The combo makes you a member and enters you in the game in one step. Your membership is valid through {{ $comboExpires }}.</p>
+                    <p class="mt-2 text-sm text-zinc-400">The combo is available from January 1, 2027. Until December 31 the December Holiday special applies.</p>
+                </div>
+                <div>
+                    <h3 class="text-lg font-semibold text-white">How to register</h3>
+                    <ol class="mt-2 list-decimal space-y-1 ps-5 text-zinc-300">
+                        <li>Open the game page and tick "I am not a member yet".</li>
+                        <li>Enter your name and email, and choose how you get your zone.</li>
+                        <li>Pay securely by card.</li>
+                        <li>We email your membership number and your zone.</li>
+                    </ol>
+                </div>
+            </div>
+            <div class="mt-8 flex flex-wrap gap-3">
+                <a href="{{ route('moonbase') }}#play" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-b from-gold-light to-gold px-6 py-3.5 font-bold text-ink shadow-lg shadow-gold/25 transition hover:brightness-110">Register and play <flux:icon.chevron-right class="size-5" /></a>
+                <a href="{{ route('game') }}" class="inline-flex items-center gap-2 rounded-xl border border-gold/50 px-6 py-3.5 font-semibold text-gold-light transition hover:bg-gold/10">Full game details</a>
+            </div>
+        </div>
+    </section>
+
     {{-- Hero, after Daniel's mock: copy on the left, the sharp plaque artwork on the right.
          Phones show the whole artwork above the copy instead. --}}
     <section class="relative isolate overflow-hidden">
