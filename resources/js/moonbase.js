@@ -368,7 +368,7 @@ export default function moonMap(config) {
                 ctx.fillStyle = '#f3d68a';
                 ctx.font = '600 13px ui-sans-serif, system-ui, sans-serif';
                 ctx.textAlign = 'center';
-                ctx.fillText('Contest area: South Pole region', x + side / 2, Math.max(16, y - 8));
+                ctx.fillText('Proposed Moon Base perimeter', x + side / 2, Math.max(16, y - 8));
             }
         },
 

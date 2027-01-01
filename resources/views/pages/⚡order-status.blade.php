@@ -69,13 +69,47 @@ new #[Layout('layouts::site')] #[Title('Your order')] class extends Component {
         </x-claim-shell>
     @else
         <div class="mx-auto max-w-2xl px-4 py-20 text-center sm:px-6">
-            @if ($order->isPaid() && $order->contestPlayer)
+            @if ($order->isPaid() && $order->contest_refunded_at)
+                <h1 class="font-display text-4xl text-white">Your game entry was refunded</h1>
+                <p class="mt-4 text-zinc-300">This entry is no longer active. {{ $order->contestMembership ? 'The membership you bought with it stays yours.' : '' }}</p>
+            @elseif ($order->isPaid() && $order->contestPlayer)
+                @php
+                    $player = $order->contestPlayer;
+                    $zones = $player->selections()->where('order_id', $order->id)->where('status', \App\Models\ContestSelection::CONFIRMED)->orderBy('id')->get();
+                    $drawn = $zones->where('source', 'assigned');
+                    $credits = $player->credits();
+                @endphp
                 <h1 class="font-display text-5xl text-white">You're in the game!</h1>
-                <p class="mt-4 text-zinc-200">Congratulations on becoming a player in the Virtual Moon Base Contest. Your confirmation is on its way to <strong>{{ $order->email }}</strong>.</p>
-                @if ($order->contestPlayer->credits() > 0)
-                    <p class="mt-2 text-zinc-300">You have {{ $order->contestPlayer->credits() }} {{ str('selection')->plural($order->contestPlayer->credits()) }} left to pick.</p>
+                <p class="mt-4 text-zinc-200">Your payment is confirmed and you are officially a player in the Virtual Moon Base Contest.</p>
+
+                @if ($drawn->isNotEmpty())
+                    <x-zone-draw class="mt-8" :zones="$drawn->pluck('quadrant')->all()" :id="$order->uuid" />
                 @endif
-                <flux:button :href="$order->contestPlayer->dashboardUrl()" variant="primary" class="mt-7 h-11 px-6">Go to my player page</flux:button>
+
+                <dl class="panel mt-8 divide-y divide-white/10 px-6 text-left">
+                    <div class="flex flex-wrap justify-between gap-x-6 gap-y-1 py-4"><dt class="text-zinc-400">Player status</dt><dd class="font-semibold text-emerald-300">Confirmed player</dd></div>
+                    <div class="flex flex-wrap justify-between gap-x-6 gap-y-1 py-4"><dt class="text-zinc-400">Confirmation number</dt><dd class="font-mono font-semibold text-gold">{{ $order->confirmationNumber() }}</dd></div>
+                    @if ($player->memberNumberLabel())
+                        <div class="flex flex-wrap justify-between gap-x-6 gap-y-1 py-4"><dt class="text-zinc-400">Membership number</dt><dd class="font-mono text-white">{{ $player->memberNumberLabel() }}</dd></div>
+                    @endif
+                    @if ($drawn->isEmpty() && $zones->isNotEmpty())
+                        <div class="flex flex-wrap justify-between gap-x-6 gap-y-1 py-4"><dt class="text-zinc-400">Your chosen {{ str('zone')->plural($zones->count()) }}</dt><dd class="font-mono text-white">{{ $zones->map->label()->implode(', ') }}</dd></div>
+                    @endif
+                </dl>
+
+                <div class="mt-8 text-left">
+                    <h2 class="text-lg font-semibold text-white">What to do next</h2>
+                    <ol class="mt-3 list-decimal space-y-2 ps-5 text-zinc-300">
+                        <li>Look for our email at <strong class="text-white">{{ $order->email }}</strong>. It repeats everything here. Check your spam folder if you don't see it.</li>
+                        <li>Keep your confirmation number. Quote it if you ever contact us about this entry.</li>
+                        @if ($credits > 0)
+                            <li>You have {{ $credits }} {{ str('selection')->plural($credits) }} left to pick. Choose on your player page.</li>
+                        @else
+                            <li>Open your player page to see your zones on the map.</li>
+                        @endif
+                    </ol>
+                </div>
+                <flux:button :href="$player->dashboardUrl()" variant="primary" class="mt-7 h-11 px-6">Go to my player page</flux:button>
             @elseif ($order->isPaid())
                 <h1 class="font-display text-5xl text-white">Thank you for your order!</h1>
                 <p class="mt-4 text-zinc-200">Your {{ $order->itemLabel() }} order is confirmed. A receipt is on its way to <strong>{{ $order->email }}</strong>.</p>

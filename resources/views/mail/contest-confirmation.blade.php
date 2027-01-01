@@ -9,9 +9,11 @@
 
 Dear {{ \Illuminate\Support\Str::before($player->full_name, ' ') ?: 'player' }},
 
-You are now a player in one of the most unique games in the world: the **Virtual Moon Base Contest**. Pick the zone closest to where the official Moon Base will be built, and you could win our Grand Prize.
+Your registration and payment are confirmed. You are now officially a player in one of the most unique games in the world: the **Virtual Moon Base Contest**. Hold the zone closest to where the official Moon Base will be built, and you could win our Grand Prize.
 
 <x-mail::panel>
+**Player status:** Confirmed player<br>
+**Confirmation number:** {{ $order->confirmationNumber() }} (quote it if you contact us about this entry)<br>
 **Your entry:** {{ $order->contest_selections }} {{ str('selection')->plural((int) $order->contest_selections) }} ({{ '$'.number_format($order->contestCents() / 100, 2) }})<br>
 **Your membership number:** {{ $player->memberNumberLabel() ?? $order->memberNumberLabel() }} (keep it, you will need it to play again)<br>
 @if ($order->contestMembership?->slug === 'new-year-combo')
@@ -32,20 +34,20 @@ In January 2027 you can renew for only **${{ config('lunar.holiday_offer.renewal
 @endif
 @endif
 
-## How your game entry works
+## What happens next
 
 1. **Your zone{{ $order->contest_selections > 1 ? 's' : '' }}:** @if ($picked->isNotEmpty()){{ $picked->map->label()->implode(', ') }}@else waiting for you on your player page @endif. Each zone can only be held by one player, and every zone is final.
 2. **The game:** when the official Moon Base location is designated, the player whose zone is closest wins the Grand Prize. See the [official rules]({{ route('moonbase.rules') }}).
 3. **Your player page:** use the button below any time to see your zones and get more.
 
 @if ($picked->isEmpty() && $order->contest_selections)
-Your first zone's hold ran out before your payment arrived, so it is waiting for you as a selection to pick again.
+No zone is assigned to this entry yet. Your selections are waiting for you to pick on your player page.
 @endif
 
 @if ($player->credits() > 0)
 Pick your remaining zones any time from your private player page. Each pick is final, and every zone can only be held by one player, so the good spots go fast.
-@else
-Your zones were drawn at random and are final. Every zone can only be held by one player. You can see them any time on your private player page.
+@elseif ((int) $order->contest_choice_cents === 0)
+Your zones were drawn at random from the available zones by our electronic draw, and they are final. Every zone can only be held by one player. You can see them any time on your private player page.
 @endif
 
 <x-mail::button :url="$player->dashboardUrl()" color="primary">

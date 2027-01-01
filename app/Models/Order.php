@@ -163,6 +163,18 @@ class Order extends Model
         return $this->contest_player_id !== null;
     }
 
+    /** "MB-3F9A21C4", the reference a player gets for a contest entry: the random end of the order's UUID. */
+    public function confirmationNumber(): ?string
+    {
+        return $this->isContest() ? 'MB-'.Str::upper(substr($this->uuid, -8)) : null;
+    }
+
+    /** "MB-3F9A21C4" -> "3f9a21c4", to look an order up by its confirmation number. */
+    public static function parseConfirmationNumber(string $input): ?string
+    {
+        return preg_match('/^\s*MB[\s-]*([0-9a-f]{8})\s*$/i', $input, $m) ? Str::lower($m[1]) : null;
+    }
+
     /** What the contest part of the order cost, without a join-and-play membership. */
     public function contestCents(): int
     {

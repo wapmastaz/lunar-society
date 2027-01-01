@@ -446,6 +446,60 @@ class ContestTest extends TestCase
             ->assertSee('Be a Gamer');
     }
 
+    public function test_a_paid_entry_reveals_the_assigned_zones_and_acknowledges_the_player(): void
+    {
+        config(['contest.open' => true]);
+        Mail::fake();
+        $order = $this->register(['member_order' => $this->member(), 'choose' => false, 'quadrant' => null, 'package' => 5]);
+
+        // The held zone stays private until the payment is confirmed.
+        $this->get(route('orders.show', $order))->assertOk()->assertDontSee('zoneDraw(', false)->assertDontSee('Confirmed player');
+
+        $order = $this->pay($order);
+        $zones = $order->contestPlayer->selections()->where('order_id', $order->id)->orderBy('id')->pluck('quadrant')->all();
+        $this->assertCount(5, $zones);
+        $this->assertMatchesRegularExpression('/^MB-[0-9A-F]{8}$/', $order->confirmationNumber());
+
+        // The draw stops on exactly the zones the server assigned.
+        $this->get(route('orders.show', $order))->assertOk()
+            ->assertSee('zoneDraw(', false)->assertSee('zones: '.\Illuminate\Support\Js::from($zones), false)
+            ->assertSee('Confirmed player')->assertSee($order->confirmationNumber())
+            ->assertSee('LSN-000001')->assertSee('What to do next');
+
+        Mail::assertQueued(OrderConfirmation::class, fn ($m) => str_contains($html = $m->render(), $order->confirmationNumber())
+            && str_contains($html, 'Confirmed player') && str_contains($html, 'What happens next'));
+
+        // Staff can look it up, in any case.
+        $this->actingAs(User::factory()->create());
+        Livewire::test('pages::admin.orders')->set('search', strtolower($order->confirmationNumber()))->assertSee('Ann Player')
+            ->set('search', 'MB-00000000')->assertDontSee('Ann Player');
+
+        $order->update(['contest_refunded_at' => now()]);
+        $this->get(route('orders.show', $order))->assertOk()->assertSee('Your game entry was refunded')->assertDontSee('Confirmed player');
+    }
+
+    public function test_a_player_who_paid_to_choose_sees_their_zone_without_a_draw(): void
+    {
+        config(['contest.open' => true]);
+        Mail::fake();
+        $order = $this->pay($this->register(['member_order' => $this->member(), 'package' => 1]));
+
+        $this->get(route('orders.show', $order))->assertOk()
+            ->assertSee('Your chosen zone')->assertSee('Z-00042')->assertDontSee('zoneDraw(', false);
+        Mail::assertQueued(OrderConfirmation::class, fn ($m) => ! str_contains($m->render(), 'drawn at random'));
+    }
+
+    public function test_game_pages_explain_the_draw_and_what_players_receive(): void
+    {
+        config(['contest.open' => true]);
+
+        foreach (['/game', '/moonbase'] as $url) {
+            $this->get($url)->assertOk()
+                ->assertSee('How your zone is assigned')->assertSee('Try a sample draw')->assertSee('It does not reserve a zone')
+                ->assertSee('Acknowledgement of your player status')->assertSee('A confirmation number')->assertSee('Further instructions');
+        }
+    }
+
     public function test_confirmation_emails_can_be_copied_to_an_owner_address(): void
     {
         config(['contest.open' => true, 'lunar.confirmation_bcc' => 'owner@example.test, second@example.test']);

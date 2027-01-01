@@ -228,14 +228,14 @@ new #[Layout('layouts::site')] #[Title('The Virtual Moon Base Game')] class exte
             <div class="text-center lg:text-left">
                 <p class="eyebrow">For Members Only · The Virtual Moon Base Contest</p>
                 <h1 class="mt-4 font-display text-5xl leading-[1.02] text-white sm:text-7xl">Win a Trip to<br><span class="text-gold-sheen">the Moon Base</span></h1>
-                <p class="mt-5 max-w-xl text-lg text-zinc-200 sm:text-xl lg:max-w-none">Where will the first Moon Base be built? Pick your zones at the lunar South Pole. The player closest to the official site wins our Grand Prize.</p>
+                <p class="mt-5 max-w-xl text-lg text-zinc-200 sm:text-xl lg:max-w-none">Where will the first Moon Base be built? Get your numbered zones at the lunar South Pole. The player closest to the official site wins our Grand Prize.</p>
                 <div class="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">
                     <a href="#play" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-b from-gold-light to-gold px-7 py-3.5 text-lg font-bold text-ink shadow-lg shadow-gold/25 transition hover:brightness-110">
                         {{ $open ? 'Play now: $'.number_format($single / 100).' a zone' : 'Registration opens soon' }} <flux:icon.chevron-right class="size-5" />
                     </a>
                     <a href="#map" class="inline-flex items-center gap-2 rounded-xl border border-white/20 px-6 py-3.5 font-semibold text-white hover:bg-white/5">Explore the map</a>
                 </div>
-                <p class="mt-5 text-sm text-zinc-400">Timing and strategy matter: the best zones go first. Each zone can only be held by one player.</p>
+                <p class="mt-5 text-sm text-zinc-400">Zones are assigned by an electronic draw. Each zone can only be held by one player.</p>
             </div>
             <div class="mb-drift mx-auto w-full max-w-sm">
                 <x-moon-mark class="aspect-square w-full shadow-2xl shadow-gold/20" />
@@ -254,8 +254,8 @@ new #[Layout('layouts::site')] #[Title('The Virtual Moon Base Game')] class exte
             <ol class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach ([
                     ['Be a member', 'Enter your Lunar Society membership number. Not a member yet? Join and play in one step.'],
-                    ['Get your zones', 'Explore our South Pole perimeter: '.number_format($total).' numbered zones. We draw yours at random, or add $'.number_format(\App\Services\Contest::choiceFeeCents() / 100).' to pick the ones you think are closest to the future Moon Base.'],
-                    ['Lock them in', 'Pay securely by card. Your zones are reserved for you alone, and every zone is final.'],
+                    ['Get your zones', 'Explore our South Pole perimeter: '.number_format($total).' numbered zones. An electronic draw assigns yours, or add $'.number_format(\App\Services\Contest::choiceFeeCents() / 100).' to pick the ones you think are closest to the future Moon Base.'],
+                    ['Get confirmed', 'Pay securely by card, watch your draw, and receive your player status, confirmation number and next steps.'],
                     ['Win', 'When the official Moon Base site is designated, the player with the closest zone wins.'],
                 ] as $i => [$title, $text])
                     <li class="panel p-6">
@@ -267,6 +267,15 @@ new #[Layout('layouts::site')] #[Title('The Virtual Moon Base Game')] class exte
             </ol>
             <p class="mx-auto mt-6 max-w-2xl text-center text-sm text-zinc-300">Membership in The Lunar Society is required to play. Not a member yet? Tick "I am not a member yet" on the form below and join with your entry.</p>
             <p class="mx-auto mt-3 max-w-2xl text-center text-sm text-zinc-400">The Lunar Society stands for peace in space and no wars off Earth. In the news: <a href="https://futurism.com/space/nasa-moon-base-military-protection" target="_blank" rel="noopener noreferrer" class="text-gold underline underline-offset-2">Futurism, "NASA Says Its Moon Base Will Need Military Protection"</a></p>
+        </section>
+
+        {{-- The electronic draw --}}
+        <section id="draw" aria-labelledby="draw-heading" class="scroll-mt-24" data-reveal>
+            <h2 id="draw-heading" class="text-center font-display text-4xl text-white sm:text-5xl">How your zone is assigned</h2>
+            <div class="mt-10 grid items-center gap-10 lg:grid-cols-2">
+                <div><x-zone-draw-steps /></div>
+                <x-zone-draw demo />
+            </div>
         </section>
 
         {{-- Prizes --}}
@@ -295,14 +304,19 @@ new #[Layout('layouts::site')] #[Title('The Virtual Moon Base Game')] class exte
                 <div class="panel px-3 py-4"><dt class="text-xs uppercase tracking-wide text-zinc-400">Zones</dt><dd class="font-display text-2xl text-white sm:text-3xl">{{ number_format($total) }}</dd></div>
                 <div class="panel px-3 py-4"><dt class="text-xs uppercase tracking-wide text-zinc-400">Each zone</dt><dd class="font-display text-2xl text-white sm:text-3xl">about {{ number_format(\App\Services\Contest::acresPerQuadrant()) }} acres</dd></div>
             </dl>
-            <x-moon-map class="mx-auto mt-8 max-w-3xl" :selectable="$open && ! $this->order" model="quadrant" :selected="$quadrant" />
+            <ol class="mx-auto mt-8 grid max-w-3xl gap-3 text-sm text-zinc-300 sm:grid-cols-3">
+                <li class="panel p-4"><strong class="block text-white">1. View the Moon</strong> Tap the Moon to fly in to its South Pole.</li>
+                <li class="panel p-4"><strong class="block text-white">2. See the perimeter</strong> The gold square is our proposed Moon Base perimeter.</li>
+                <li class="panel p-4"><strong class="block text-white">3. Explore the zones</strong> Zoom in to read the numbers. Red zones are taken.</li>
+            </ol>
+            <x-moon-map class="mx-auto mt-6 max-w-3xl" :selectable="$open && ! $this->order" model="quadrant" :selected="$quadrant" />
         </section>
 
         {{-- Packages --}}
         <section aria-labelledby="packages-heading" data-reveal>
             <div class="text-center">
                 <h2 id="packages-heading" class="font-display text-4xl text-white sm:text-5xl">Choose your package</h2>
-                <p class="mx-auto mt-3 max-w-2xl text-zinc-300">Prepay for several zones and save. Pick them all at once or over time from your player page. ${{ $fund }} of every selection goes to our <a href="{{ route('fund') }}" class="text-gold underline underline-offset-2">Fallen Astronauts Educational Fund</a>.</p>
+                <p class="mx-auto mt-3 max-w-2xl text-zinc-300">Prepay for several zones and save. The electronic draw assigns them all at once, or you can add the choice fee and pick them yourself. ${{ $fund }} of every selection goes to our <a href="{{ route('fund') }}" class="text-gold underline underline-offset-2">Fallen Astronauts Educational Fund</a>.</p>
             </div>
             <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($packages as $n => $cents)
@@ -334,7 +348,7 @@ new #[Layout('layouts::site')] #[Title('The Virtual Moon Base Game')] class exte
                         @if ($this->order->contest_choice_cents > 0)
                             <p class="text-lg text-zinc-100">Your zone <span class="font-mono font-bold text-gold">{{ $this->order->contestPlayer?->selections()->where('order_id', $this->order->id)->first()?->label() }}</span> is held for you while you pay.</p>
                         @else
-                            <p class="text-lg text-zinc-100">Your {{ str('zone')->plural((int) $this->order->contest_selections) }} will be drawn at random from the open map as soon as your payment goes through.</p>
+                            <p class="text-lg text-zinc-100">Your {{ str('zone')->plural((int) $this->order->contest_selections) }} will be drawn at random from the available zones. Once your payment is confirmed, you watch the numbers stop on {{ $this->order->contest_selections > 1 ? 'them' : 'it' }}.</p>
                         @endif
                         <dl class="mt-4 space-y-1 rounded-xl border border-white/10 p-4 text-sm text-zinc-200">
                             @if ($this->order->contestMembership)
@@ -346,12 +360,14 @@ new #[Layout('layouts::site')] #[Title('The Virtual Moon Base Game')] class exte
                             @endif
                             <div class="flex justify-between border-t border-white/10 pt-1 font-semibold text-white"><dt>Total</dt><dd>{{ $this->order->amountLabel() }}</dd></div>
                         </dl>
+                        <x-contest-what-you-receive class="mt-6" />
                         <x-stripe-pay-button :order="$this->order" class="mt-6" />
                         <button type="button" wire:click="startOver" class="mt-4 w-full text-center text-sm text-zinc-400 underline underline-offset-2 hover:text-white">Start over</button>
                     </div>
                 @else
-                    <p class="mx-auto mt-4 max-w-2xl text-center text-sm text-zinc-300">Enter your membership (or join with your entry), choose how you get your zones, then pay by card. Your membership number and zones are emailed to you right after. <a href="{{ route('game') }}" class="text-gold underline underline-offset-2">How registration works</a></p>
-                    <form wire:submit="start" class="panel mt-8 space-y-6 p-6 sm:p-8" novalidate>
+                    <p class="mx-auto mt-4 max-w-2xl text-center text-sm text-zinc-300">Enter your membership (or join with your entry), choose how you get your zones, then pay by card. <a href="{{ route('game') }}" class="text-gold underline underline-offset-2">How registration works</a></p>
+                    <x-contest-what-you-receive class="mt-8" />
+                    <form wire:submit="start" class="panel mt-6 space-y-6 p-6 sm:p-8" novalidate>
                         <div class="space-y-3">
                             <flux:field variant="inline">
                                 <flux:checkbox wire:model.live="join" />
@@ -372,8 +388,8 @@ new #[Layout('layouts::site')] #[Title('The Virtual Moon Base Game')] class exte
                             <div class="mt-2 grid gap-3 sm:grid-cols-2">
                                 <label @class(['cursor-pointer rounded-xl border p-4 transition', 'border-gold bg-gold/10' => ! $choose, 'border-white/15 hover:border-white/30' => $choose])>
                                     <input type="radio" wire:model.live="choose" value="0" class="sr-only">
-                                    <span class="block font-semibold text-white">We pick for you: included</span>
-                                    <span class="mt-1 block text-sm text-zinc-300">Your zones are drawn at random from the open map as soon as you pay.</span>
+                                    <span class="block font-semibold text-white">Electronic draw: included</span>
+                                    <span class="mt-1 block text-sm text-zinc-300">The system draws your zones from the available numbers, and you watch them come up after you pay.</span>
                                 </label>
                                 <label @class(['cursor-pointer rounded-xl border p-4 transition', 'border-gold bg-gold/10' => $choose, 'border-white/15 hover:border-white/30' => ! $choose])>
                                     <input type="radio" wire:model.live="choose" value="1" class="sr-only">
@@ -440,7 +456,7 @@ new #[Layout('layouts::site')] #[Title('The Virtual Moon Base Game')] class exte
                             </p>
                         </div>
 
-                        <flux:button type="submit" variant="primary" icon:trailing="arrow-right" class="h-12 w-full text-base">Reserve my zone</flux:button>
+                        <flux:button type="submit" variant="primary" icon:trailing="arrow-right" class="h-12 w-full text-base">Continue to payment</flux:button>
                     </form>
                 @endif
 

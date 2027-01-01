@@ -17,6 +17,9 @@ A payment just came in and has been sorted into its class automatically. The buy
 @if ($order->isContest())
 - **Moon Base Contest:** {{ $order->contest_selections }} {{ str('selection')->plural((int) $order->contest_selections) }}, ${{ number_format($order->contestCents() / 100, 2) }} (${{ number_format($order->contest_selections * config('contest.fund_per_selection_cents') / 100) }} to the Fund)
 @endif
+@if ($order->confirmationNumber())
+- **Confirmation number:** {{ $order->confirmationNumber() }}
+@endif
 @if ($order->memberNumberLabel())
 - **Membership number:** {{ $order->memberNumberLabel() }}
 @endif

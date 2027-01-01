@@ -75,6 +75,7 @@ new #[Title('Orders')] class extends Component {
                 ->orWhere('email', 'like', "%{$this->search}%")
                 ->orWhere('buyer_name', 'like', "%{$this->search}%")
                 ->orWhere('phone', 'like', "%{$this->search}%")
+                ->when(Order::parseConfirmationNumber($this->search), fn ($q, $end) => $q->orWhere(fn ($q) => $q->whereNotNull('contest_player_id')->where('uuid', 'like', "%{$end}")))
                 ->when(is_numeric(ltrim($this->search, '#')), fn ($q) => $q->orWhere('slot_number', (int) ltrim($this->search, '#')))))
             ->orderByRaw('slot_number is null, slot_number')
             ->latest('paid_at')
@@ -158,7 +159,7 @@ new #[Title('Orders')] class extends Component {
     </div>
 
     <div class="flex flex-col gap-3 sm:flex-row">
-        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Name, email, phone or slot #" class="sm:max-w-xs" clearable />
+        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Name, email, phone, slot # or MB- number" class="sm:max-w-xs" clearable />
         <flux:select wire:model.live="status" class="sm:max-w-40">
             <flux:select.option value="paid">Paid</flux:select.option>
             <flux:select.option value="pending">Pending</flux:select.option>
